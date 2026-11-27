@@ -122,6 +122,28 @@ nav button.on{color:var(--ink);border-bottom-color:var(--red)}
 .card .mv button:hover{color:var(--red)}
 .empty{color:var(--muted);font-size:13px;padding:6px}
 
+/* Planung */
+.plan2{display:grid;grid-template-columns:250px minmax(0,1fr);gap:14px;align-items:start;margin-bottom:40px}
+.pool{background:#ebe7e1;padding:12px;position:sticky;top:10px;max-height:calc(100vh - 20px);overflow-y:auto}
+.pool.over{outline:2px dashed var(--red);outline-offset:-4px}
+.pool h3{margin:0 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:1.2px;display:flex;justify-content:space-between}
+.chip{background:#fff;border-left:4px solid var(--c);padding:7px 10px;margin-bottom:6px;cursor:grab;box-shadow:0 1px 2px rgba(0,0,0,.06);user-select:none}
+.chip b{display:block;font-size:14px;overflow-wrap:anywhere}
+.chip span{font-size:11.5px;color:var(--muted)}
+.chip.sel,.sp2.sel{outline:2px solid var(--red)}
+.cal.c4{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:0}
+.tile.drop{cursor:default}
+.tile.drop .dr{cursor:grab;--c:#999}
+.tile.over{outline:2px dashed var(--ink);outline-offset:-3px}
+.tile.t-ok{background:#eef7f1;border-color:#9fd1b1}
+.tile.t-abs{background:#fbeeee;border-color:#e3b3b3}
+.tile.t-no{opacity:.55}
+.tile .more{margin-top:auto;align-self:flex-start;border:0;background:none;padding:0;font-size:12px;color:var(--muted);text-decoration:underline;cursor:pointer}
+.tile.ro{cursor:default}
+.tile.ro .sp2{cursor:pointer}
+.pickbar{background:var(--ink);color:#fff;padding:9px 14px;margin-bottom:12px;font-size:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pickbar .btn.ghost{background:transparent;color:#fff;border-color:#666}
+.lg{white-space:nowrap}.lg i{display:inline-block;width:10px;height:10px;margin:0 4px 0 6px;vertical-align:-1px}.lg i.g{background:#cfe9d8}.lg i.r{background:#f2cccc}
 /* Tabelle Kandidat:innen */
 .tblwrap{overflow-x:auto;background:#fff;border:1px solid var(--line);margin-bottom:40px}
 .tbl{width:100%;border-collapse:collapse;font-size:15px;min-width:560px}
@@ -197,10 +219,12 @@ textarea{min-height:60px;resize:vertical}
 .team .x{border:1px solid var(--line);background:#fff;color:var(--muted)}
 .team .x:hover{color:var(--red);border-color:var(--red)}
 
-@media (max-width:1050px) and (min-width:821px){ .cal{grid-template-columns:repeat(3,minmax(0,1fr))} }
+@media (max-width:1050px) and (min-width:821px){ .cal,.cal.c4{grid-template-columns:repeat(3,minmax(0,1fr))} .plan2{grid-template-columns:210px minmax(0,1fr)} }
 @media (max-width:820px){
   .stats{grid-template-columns:repeat(2,1fr)}
-  .cal{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cal,.cal.c4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .plan2{grid-template-columns:1fr}
+  .pool{position:static;max-height:none}
   .board{grid-template-columns:repeat(5,82vw);scroll-snap-type:x mandatory}
   .col{scroll-snap-align:start}
   .grid{grid-template-columns:1fr}
@@ -231,6 +255,7 @@ textarea{min-height:60px;resize:vertical}
     <div class="bar" id="bar">
       <nav id="nav">
         <button data-v="programm" class="on">Programm</button>
+        <button data-v="planung">Planung</button>
         <button data-v="personen">Kandidat:innen</button>
         <button data-v="settings">Team &amp; Einstellungen</button>
       </nav>
@@ -372,7 +397,7 @@ function render(){
   let h=statsHTML();
   if(!LIVE) h+=`<div class="banner"><b>Demo-Modus:</b> Firebase ist noch nicht verbunden. Einträge werden nur in diesem Browser gespeichert.</div>`;
   if(!team().length && view!=='settings') h+=`<div class="banner">Noch kein Team erfasst. Unter <b>Team &amp; Einstellungen</b> lassen sich Professor:innen, Koordination und Assistenzen eintragen.</div>`;
-  h+= view==='programm'?programmHTML(): view==='personen'?personenHTML(): settingsHTML();
+  h+= view==='programm'?programmHTML(): view==='planung'?planungHTML(): view==='personen'?personenHTML(): settingsHTML();
   app.innerHTML=h;
   bind();
   if(joinRole&&metaLoaded) ensureMember();
@@ -396,30 +421,91 @@ function statsHTML(){
   </div>`;
 }
 
+const tileHead=x=>`<div class="td"><b>${fmt(x.d,{weekday:'short',day:'numeric',month:'short'})}</b><span>KW ${kw(x.d)}</span></div>`;
+/* Programm: nur ansehen */
 function programmHTML(){
-  const all=cands();
-  const assignable=all.filter(c=>c.status!=='abgesagt');
-  const open=assignable.filter(c=>!c.termin&&['zugesagt','angefragt','haengig'].includes(c.status)).length;
-  let h=`<div class="ptools"><p>Klick auf einen Donnerstag öffnet die Details. Personen ohne Termin lassen sich automatisch verteilen, auf Grundlage der Terminumfrage oder der erfassten Wunschtermine.</p>
-    <button class="btn dark" id="auto">Automatisch einteilen${open?` (${open})`:''}</button></div>`;
-  let lastM='';
-  return h+`<div class="cal">`+DATES.map(x=>{
-    const m=fmt(x.d,{month:'long'});
-    const lbl='';
-    const head=`<div class="td"><b>${fmt(x.d,{weekday:'short',day:'numeric',month:'short'})}</b><span>KW ${kw(x.d)}</span></div>`;
-    if(x.off) return lbl+`<div class="tile off">${head}<div class="mini">${x.off} · kein Kolloquium</div></div>`;
-    const here=all.filter(c=>c.termin===x.d&&c.status!=='abgesagt');
-    const wish=all.filter(c=>avail(c).includes(x.d)&&!c.termin&&c.status!=='abgesagt');
-    const abs=absentOn(x.d);
+  const all=cands().filter(c=>c.status!=='abgesagt');
+  return `<div class="ptools"><p>Aktueller Stand des Programms. Eingeteilt wird auf der Seite <b>Planung</b>.</p>
+    <button class="btn ghost" id="plist">Programm herunterladen</button></div>
+    <div class="cal">`+DATES.map(x=>{
+    if(x.off) return `<div class="tile off">${tileHead(x)}<div class="mini">${x.off} · kein Kolloquium</div></div>`;
+    const here=all.filter(c=>c.termin===x.d);
     const note=(state.slots[x.d]||{}).note||'';
-    return lbl+`<button class="tile" data-slot="${x.d}">${head}
-      ${x.hint?`<div class="hint">${x.hint}</div>`:''}
-      ${here.length?here.map(c=>`<div class="sp2" style="--c:${fachColor(c)}"><div class="n">${esc(c.name)}</div><div class="t">${statusPill(c.status)}</div></div>`).join(''):`<div class="fr">Noch frei</div>`}
-      ${wish.length?`<div class="mini">Möglich: ${wish.map(c=>esc(c.name)).join(', ')}</div>`:''}
-      ${abs.length?`<div class="abs">Abwesend: ${abs.map(p=>esc(p.name)).join(', ')}</div>`:''}
-      ${note?`<div class="nt">${esc(note)}</div>`:''}
-    </button>`;
+    return `<div class="tile ro">${tileHead(x)}
+      ${here.length?here.map(c=>`<div class="sp2" data-open="${c.id}" style="--c:${fachColor(c)}"><div class="n">${esc(c.name)}</div><div class="t">${esc(c.institution||'')}</div><div class="t">${statusPill(c.status)}</div></div>`).join(''):`<div class="fr">Noch offen</div>`}
+      ${note?`<div class="nt">${esc(note)}</div>`:''}</div>`;
   }).join('')+`</div>`;
+}
+/* Planung: Werkbank */
+let picked=null;
+function planungHTML(){
+  const all=cands().filter(c=>c.status!=='abgesagt');
+  const order=Object.fromEntries(STATUS.map((s,i)=>[s.k,-i]));
+  const pool=all.filter(c=>!c.termin).sort((a,b)=>order[stKey(a.status)]-order[stKey(b.status)]||(a.name||'').localeCompare(b.name||'','de'));
+  const pc=picked&&state.candidates[picked];
+  const chip=c=>{const n=avail(c).length;const r=resp(c);
+    const info=c.token&&!(r&&r.answeredAt)?'Umfrage offen':n?`${n} Termin${n>1?'e':''} möglich`:'Verfügbarkeit offen';
+    return `<div class="chip ${picked===c.id?'sel':''}" draggable="true" data-chip="${c.id}" style="--c:${ST_COL[stKey(c.status)]}"><b>${esc(c.name)}</b><span>${STATUS.find(s=>s.k===stKey(c.status)).l} · ${info}</span></div>`;};
+  const cls=d=>{if(!pc)return '';const a=avail(pc).includes(d);const away=[pc.anfrage,pc.koord].some(id=>{const p=team().find(t=>t.id===id);return p&&(p.abwesend||[]).includes(d);});
+    return away?'t-abs':a?'t-ok':'t-no';};
+  return `<div class="ptools"><p>Gäste aus der linken Spalte auf einen Donnerstag ziehen oder antippen und dann das Datum wählen. <span class="lg"><i class="g"></i>möglich</span> <span class="lg"><i class="r"></i>zuständige Person abwesend</span>. Eingeteilte Gäste lassen sich verschieben oder zurück in die Spalte ziehen.</p>
+    <button class="btn dark" id="auto">Automatisch einteilen${pool.filter(c=>['zugesagt','angefragt','haengig'].includes(c.status)).length?` (${pool.filter(c=>['zugesagt','angefragt','haengig'].includes(c.status)).length})`:''}</button></div>
+    ${pc?`<div class="pickbar">«${esc(pc.name)}» ausgewählt · Datum anklicken <button class="btn ghost sm" id="pk-info">Details</button> <button class="btn ghost sm" id="pk-x">Abbrechen</button></div>`:''}
+    <div class="plan2">
+      <aside class="pool" data-pool="1"><h3>Noch ohne Termin <span>${pool.length}</span></h3>${pool.map(chip).join('')||'<p class="muted">Alle eingeteilt.</p>'}<button class="btn ghost sm" id="add2" style="margin-top:8px">+ Person erfassen</button></aside>
+      <div class="cal c4">`+DATES.map(x=>{
+        if(x.off) return `<div class="tile off">${tileHead(x)}<div class="mini">${x.off}</div></div>`;
+        const here=all.filter(c=>c.termin===x.d);
+        const wish=pool.filter(c=>avail(c).includes(x.d));
+        const abs=absentOn(x.d);
+        const note=(state.slots[x.d]||{}).note||'';
+        return `<div class="tile drop ${cls(x.d)}" data-drop="${x.d}">${tileHead(x)}
+          ${x.hint?`<div class="hint">${x.hint}</div>`:''}
+          ${here.map(c=>`<div class="sp2 dr" draggable="true" data-chip="${c.id}" style="--c:${ST_COL[stKey(c.status)]}"><div class="n">${esc(c.name)}</div><div class="t">${STATUS.find(s=>s.k===stKey(c.status)).l}</div></div>`).join('')}
+          ${wish.length?`<div class="mini">Möglich: ${wish.map(c=>esc(c.name)).join(', ')}</div>`:''}
+          ${abs.length?`<div class="abs">Abwesend: ${abs.map(p=>esc(p.name)).join(', ')}</div>`:''}
+          ${note?`<div class="nt">${esc(note)}</div>`:''}
+          <button class="more" data-slot="${x.d}">Details / Notiz</button></div>`;
+      }).join('')+`</div></div>`;
+}
+function bindPlan(){
+  const assign=(id,d)=>{const c=state.candidates[id];if(!c)return;picked=null;if((c.termin||'')===(d||''))return render();store.saveCandidate(stamp({...c,termin:d||''}));render();};
+  let dragId=null;
+  document.querySelectorAll('[data-chip]').forEach(ch=>{
+    ch.addEventListener('dragstart',e=>{dragId=ch.dataset.chip;e.dataTransfer.setData('text/plain',dragId);picked=dragId;setTimeout(()=>{const pc=state.candidates[dragId];document.querySelectorAll('[data-drop]').forEach(t=>{t.classList.remove('t-ok','t-no','t-abs');const d=t.dataset.drop;const away=[pc.anfrage,pc.koord].some(id=>{const p=team().find(x=>x.id===id);return p&&(p.abwesend||[]).includes(d);});t.classList.add(away?'t-abs':avail(pc).includes(d)?'t-ok':'t-no');});},0);});
+    ch.addEventListener('dragend',()=>{dragId=null;picked=null;document.querySelectorAll('[data-drop]').forEach(t=>t.classList.remove('t-ok','t-no','t-abs','over'));});
+    ch.addEventListener('click',e=>{e.stopPropagation();picked=picked===ch.dataset.chip?null:ch.dataset.chip;render();});
+  });
+  document.querySelectorAll('[data-drop]').forEach(t=>{
+    t.addEventListener('dragover',e=>{e.preventDefault();t.classList.add('over');});
+    t.addEventListener('dragleave',()=>t.classList.remove('over'));
+    t.addEventListener('drop',e=>{e.preventDefault();const id=e.dataTransfer.getData('text/plain');assign(id,t.dataset.drop);});
+    t.addEventListener('click',e=>{if(e.target.closest('[data-slot]')||e.target.closest('[data-chip]'))return;if(picked)assign(picked,t.dataset.drop);});
+  });
+  const pool=document.querySelector('[data-pool]');
+  if(pool){pool.addEventListener('dragover',e=>{e.preventDefault();pool.classList.add('over');});
+    pool.addEventListener('dragleave',()=>pool.classList.remove('over'));
+    pool.addEventListener('drop',e=>{e.preventDefault();pool.classList.remove('over');assign(e.dataTransfer.getData('text/plain'),'');});
+    pool.addEventListener('click',e=>{if(picked&&!e.target.closest('[data-chip]')&&state.candidates[picked].termin)assign(picked,'');});}
+  const x=$('#pk-x'); if(x) x.onclick=()=>{picked=null;render();};
+  const inf=$('#pk-info'); if(inf) inf.onclick=()=>{const id=picked;picked=null;render();openCand(id);};
+  const a2=$('#add2'); if(a2) a2.onclick=()=>openCand(null);
+  const pl=$('#plist'); if(pl) pl.onclick=openProgramList;
+}
+function programRows(){return cands().filter(c=>c.termin&&c.status!=='abgesagt').sort((a,b)=>a.termin.localeCompare(b.termin));}
+function openProgramList(){
+  const rows=programRows();
+  $('#modal').innerHTML=`<div class="modal" id="ov"><div class="dlg" role="dialog" aria-modal="true">
+    <h2>Programm FS 2027</h2>
+    <table class="plan">${rows.map(c=>`<tr><td style="width:auto;white-space:nowrap"><b>${fmt(c.termin,{day:'2-digit',month:'2-digit',year:'numeric'})}</b></td><td><b>${esc(c.name)}</b>${c.institution?` (${esc(c.institution)})`:''}${c.thema?`<br>${esc(c.thema)}`:''}</td><td>${statusPill(c.status)}</td></tr>`).join('')||'<tr><td>Noch keine Termine eingeteilt.</td></tr>'}</table>
+    <div class="actions"><button class="btn ghost" id="pl-x">Schliessen</button><div><button class="btn ghost" id="pl-csv">Als Excel (CSV)</button> <button class="btn" id="pl-print">Drucken / PDF</button></div></div>
+  </div></div>`;
+  $('#pl-x').onclick=close; $('#ov').onclick=e=>{if(e.target.id==='ov')close();};
+  $('#pl-csv').onclick=()=>{const head=['Datum','Name','Institution','Thema','Fach','Status'];
+    const csv='﻿'+[head,...rows.map(c=>[fmt(c.termin,{day:'2-digit',month:'2-digit',year:'numeric'}),c.name,c.institution,c.thema,fachLabel(c),STATUS.find(s=>s.k===stKey(c.status)).l])].map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(';')).join('\n');
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='Programm_Kolloquium_FS2027.csv';a.click();};
+  $('#pl-print').onclick=()=>{const w=window.open('','_blank');if(!w)return;
+    w.document.write(`<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Programm Althistorisches Kolloquium FS 2027</title><style>body{font-family:Frutiger,'Source Sans 3',Arial,sans-serif;margin:40px;color:#1a1a1a}h1{color:#E3001B;font-size:24px;margin:0}p.s{color:#E3001B;margin:4px 0 24px}table{width:100%;border-collapse:collapse}td{padding:10px 8px;border-top:1px solid #1a1a1a;vertical-align:top;font-size:14px}td:first-child{width:110px;font-weight:600}</style></head><body><h1>Althistorisches Kolloquium FS 2027</h1><p class="s">Donnerstags, 16.15–18.00 Uhr · Universität Bern</p><table>${rows.map(c=>`<tr><td>${fmt(c.termin,{day:'numeric',month:'long'})}</td><td><b>${esc(c.name)}</b>${c.institution?` (${esc(c.institution)})`:''}${c.thema?`<br>${esc(c.thema)}`:''}</td></tr>`).join('')}</table><script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close();};
 }
 function absentOn(d){return team().filter(p=>(p.abwesend||[]).includes(d)&&p.name);}
 
@@ -553,6 +639,7 @@ function bind(){
   document.querySelectorAll('[data-abs]').forEach(b=>b.onclick=()=>openAbsence(b.dataset.abs));
   const add=$('#add'); if(add) add.onclick=()=>openCand(null);
   const au=$('#auto'); if(au) au.onclick=autoPlan;
+  if(view==='planung'||view==='programm') bindPlan();
   document.querySelectorAll('.card').forEach(c=>c.addEventListener('dragstart',e=>e.dataTransfer.setData('text/plain',c.dataset.id)));
   document.querySelectorAll('.col').forEach(col=>{
     col.addEventListener('dragover',e=>{e.preventDefault();col.classList.add('over');});
