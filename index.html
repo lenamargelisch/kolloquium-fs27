@@ -1,0 +1,668 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kolloquium FS 2027 · Planung</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --red:#E3001B; --ink:#1a1a1a; --muted:#6b6b6b; --line:#e4e0da; --bg:#f5f3ef; --card:#fff;
+  --ag:#E3001B; --lat:#2F5E8C; --gr:#3E7D5A; --arch:#B07A1E; --and:#7a7a7a; --ok:#23673f;
+  --font:Frutiger,'Frutiger Neue LT Pro','Source Sans 3','Helvetica Neue',Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.45}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+header{background:#fff;border-bottom:1px solid var(--line)}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;padding:26px 0 18px}
+.head h1{margin:0;font-size:28px;line-height:1.15;font-weight:700;color:var(--red)}
+.head .sub{margin:4px 0 0;color:var(--red);font-size:16px}
+.head .meta{margin:10px 0 0;font-size:13px;color:var(--muted)}
+.logo{width:96px;flex:none;border-top:1px solid var(--ink);padding-top:5px;font-size:10px;font-weight:700;letter-spacing:.5px;color:var(--red);line-height:1.2}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+nav{display:flex;gap:2px;flex-wrap:wrap}
+nav button{border:0;background:none;padding:12px 14px 11px;font-weight:600;color:var(--muted);border-bottom:3px solid transparent}
+nav button.on{color:var(--ink);border-bottom-color:var(--red)}
+.who{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted);padding:8px 0}
+.dot{width:8px;height:8px;border-radius:50%;background:#bbb;display:inline-block;margin-right:5px}
+.dot.live{background:#2e9d5b}.dot.demo{background:#d79b1c}.dot.err{background:var(--red)}
+.chip-me{background:var(--bg);border-radius:20px;padding:3px 10px;color:var(--ink)}
+
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) 2fr;gap:12px;margin:22px 0}
+.stat{background:#fff;border:1px solid var(--line);padding:12px 14px}
+.stat b{display:block;font-size:26px;font-weight:300;line-height:1.1}
+.stat span{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+.balance{display:flex;height:10px;margin:10px 0 6px;background:var(--bg);overflow:hidden}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:9px;height:9px;margin-right:4px;vertical-align:0}
+.banner{background:#fff6e0;border:1px solid #f0d58a;padding:9px 14px;font-size:13px;margin:0 0 16px}
+
+/* Programm */
+.ptools{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.ptools p{margin:0;font-size:13px;color:var(--muted);max-width:640px}
+.timeline{display:flex;flex-direction:column;gap:8px;margin-bottom:40px}
+.row{display:grid;grid-template-columns:110px minmax(0,1fr);background:#fff;border:1px solid var(--line)}
+.row.off{background:transparent;border-style:dashed;color:var(--muted)}
+.date{padding:12px 14px;border-right:1px solid var(--line)}
+.date .d{font-size:22px;font-weight:300;line-height:1}
+.date .m{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-top:3px}
+.date .kw{font-size:11px;color:var(--muted);margin-top:6px}
+.slot{padding:10px 14px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.hint{font-size:12px;color:var(--arch);font-weight:600}
+.talks{display:flex;flex-wrap:wrap;gap:8px}
+.talk{flex:1 1 300px;border-left:4px solid var(--c,#999);background:var(--bg);padding:8px 10px;cursor:pointer;min-width:0}
+.talk:hover{background:#efebe5}
+.talk .n{font-weight:600}
+.talk .t{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.slotfoot{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.slotfoot select{max-width:260px}
+.note{flex:1 1 200px;border:0;border-bottom:1px dashed var(--line);background:transparent;padding:4px 2px;font-size:13px;min-width:0}
+.note:focus{outline:none;border-bottom-color:var(--ink)}
+.free{color:var(--muted);font-size:14px}
+.wish{font-size:12px;color:var(--muted)}
+
+.pill{display:inline-block;font-size:11px;font-weight:600;letter-spacing:.3px;padding:2px 8px;border-radius:20px;white-space:nowrap}
+.s-idee{background:#eee;color:#555}.s-geplant{background:#fbefd5;color:#8a5a00}.s-angefragt{background:#dfeaf6;color:#24527f}
+.s-zugesagt{background:#dcefe3;color:#23673f}.s-abgesagt{background:#f6dcdc;color:#9a1c1c}
+.fach{display:inline-block;font-size:11px;font-weight:600;color:#fff;padding:2px 7px;border-radius:3px}
+.poll{display:inline-block;font-size:11px;font-weight:600;padding:2px 7px;border-radius:3px;border:1px solid var(--line);color:var(--muted)}
+.poll.done{border-color:#b9dcc5;color:var(--ok);background:#eef7f1}
+
+/* Kanban */
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.tools .sp{flex:1}
+.tools select{width:auto;min-width:200px}
+.filt{border:1px solid var(--line);background:#fff;padding:5px 11px;border-radius:20px;font-size:13px}
+.filt.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.btn{border:1px solid var(--red);background:var(--red);color:#fff;padding:8px 16px;font-weight:600}
+.btn.ghost{background:#fff;color:var(--ink);border-color:var(--line)}
+.btn.dark{background:var(--ink);border-color:var(--ink)}
+.btn.danger{background:#fff;color:var(--red);border-color:var(--red)}
+.btn.sm{padding:4px 10px;font-size:13px}
+.board{display:grid;grid-template-columns:repeat(5,minmax(200px,1fr));gap:12px;overflow-x:auto;padding-bottom:30px}
+.col{background:#ebe7e1;padding:10px;min-height:200px}
+.col.over{outline:2px dashed var(--red);outline-offset:-4px}
+.col h3{margin:0 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:1.2px;display:flex;justify-content:space-between}
+.card{background:#fff;border-top:3px solid var(--c,#999);padding:10px 11px;margin-bottom:8px;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.card:hover{box-shadow:0 3px 10px rgba(0,0,0,.1)}
+.card .n{font-weight:600}
+.card .i{font-size:13px;color:var(--muted)}
+.card .th{font-size:13px;margin-top:4px}
+.card .kv{font-size:12px;color:var(--muted);margin-top:6px;display:flex;flex-direction:column;gap:1px}
+.card .kv b{color:var(--ink);font-weight:600}
+.card .last{font-size:12px;margin-top:7px;padding-top:6px;border-top:1px solid var(--line);color:var(--muted)}
+.card .mv{display:flex;justify-content:space-between;margin-top:6px}
+.card .mv button{border:0;background:none;color:var(--muted);font-size:13px;padding:0 4px}
+.card .mv button:hover{color:var(--red)}
+.empty{color:var(--muted);font-size:13px;padding:6px}
+
+/* Modal */
+.modal{position:fixed;inset:0;background:rgba(20,20,20,.45);display:flex;align-items:flex-start;justify-content:center;padding:40px 16px;overflow-y:auto;z-index:20}
+.dlg{background:#fff;width:100%;max-width:700px;padding:24px 26px;border-top:5px solid var(--red)}
+.dlg h2{margin:0 0 16px;font-weight:300;font-size:24px}
+.dlg h4{margin:22px 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:1.2px;color:var(--red)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}
+.full{grid-column:1/-1}
+label{display:block;font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:4px}
+input[type=text],select,textarea{width:100%;border:1px solid var(--line);background:#fff;padding:8px 10px;border-radius:0}
+input[type=text]:focus,select:focus,textarea:focus{outline:2px solid var(--ink);outline-offset:-1px}
+textarea{min-height:60px;resize:vertical}
+.checks{display:flex;flex-wrap:wrap;gap:6px}
+.checks label{text-transform:none;letter-spacing:0;font-size:13px;color:var(--ink);border:1px solid var(--line);padding:4px 9px;margin:0;cursor:pointer}
+.checks input{display:none}
+.checks label.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.checks label.yes{background:#eef7f1;border-color:#b9dcc5;color:var(--ok)}
+.log{border:1px solid var(--line);max-height:200px;overflow-y:auto}
+.log div{padding:7px 10px;border-bottom:1px solid var(--line);font-size:13px}
+.log small{color:var(--muted);display:block}
+.logadd{display:flex;gap:8px;margin-top:8px}
+.logadd input{flex:1}
+.pollbox{background:var(--bg);padding:12px 14px;font-size:13px}
+.pollbox .link{display:flex;gap:8px;margin-top:8px}
+.pollbox .link input{flex:1;font-size:12px}
+.actions{display:flex;justify-content:space-between;gap:10px;margin-top:22px;flex-wrap:wrap}
+.footer-meta{font-size:12px;color:var(--muted);margin-top:12px}
+.plan{width:100%;border-collapse:collapse;font-size:14px}
+.plan td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.plan td:first-child{width:28px}
+.muted{color:var(--muted);font-size:13px}
+
+/* Gate / Gast */
+.gate{max-width:440px;margin:60px auto;background:#fff;padding:28px;border-top:5px solid var(--red)}
+.gate h2{margin:0 0 6px;font-weight:300}
+.gate p{color:var(--muted);font-size:14px;margin:0 0 18px}
+.gate .f{margin-bottom:14px}
+.guest{max-width:620px;margin:40px auto 60px;background:#fff;padding:30px 32px;border-top:5px solid var(--red)}
+.guest h2{margin:0 0 4px;font-weight:300;font-size:26px}
+.guest .en{color:var(--muted);font-size:14px}
+.guest p{margin:0 0 6px}
+.dates{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin:18px 0}
+.dates label{display:flex;flex-direction:column;border:1px solid var(--line);padding:10px 12px;margin:0;cursor:pointer;text-transform:none;letter-spacing:0;color:var(--ink);font-size:15px}
+.dates label small{color:var(--muted);font-size:12px}
+.dates label.on{border-color:var(--ok);background:#eef7f1;box-shadow:inset 0 0 0 1px var(--ok)}
+.dates input{display:none}
+.thanks{background:#eef7f1;border:1px solid #b9dcc5;padding:12px 14px;margin-top:16px;color:var(--ok)}
+
+.settings{background:#fff;border:1px solid var(--line);padding:22px;max-width:760px;margin-bottom:40px}
+.settings h3{margin:0 0 6px;font-weight:600}
+.settings section+section{margin-top:26px;padding-top:20px;border-top:1px solid var(--line)}
+.team{display:flex;flex-direction:column;gap:8px;margin:12px 0}
+.team .tr{display:grid;grid-template-columns:minmax(0,1fr) 180px 36px;gap:8px}
+.team .x{border:1px solid var(--line);background:#fff;color:var(--muted)}
+.team .x:hover{color:var(--red);border-color:var(--red)}
+
+@media (max-width:820px){
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .stats .stat:last-child{grid-column:1/-1}
+  .board{grid-template-columns:repeat(5,82vw);scroll-snap-type:x mandatory}
+  .col{scroll-snap-align:start}
+  .grid{grid-template-columns:1fr}
+  .row{grid-template-columns:78px minmax(0,1fr)}
+  .head h1{font-size:23px}
+  .logo{display:none}
+  .team .tr{grid-template-columns:minmax(0,1fr) 120px 36px}
+  .guest{padding:22px 18px;margin-top:16px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="head">
+      <div>
+        <h1>Althistorisches Kolloquium FS&nbsp;2027</h1>
+        <p class="sub" id="sub">Programmplanung · Alte Geschichte &amp; Klassische Philologie</p>
+        <p class="meta">Donnerstags, 16.15–18.00&nbsp;Uhr · Universität Bern</p>
+      </div>
+      <div class="logo">UNIVERSITÄT<br>BERN</div>
+    </div>
+    <div class="bar" id="bar">
+      <nav id="nav">
+        <button data-v="programm" class="on">Programm</button>
+        <button data-v="personen">Kandidat:innen</button>
+        <button data-v="settings">Team &amp; Einstellungen</button>
+      </nav>
+      <div class="who" id="who"></div>
+    </div>
+  </div>
+</header>
+<main class="wrap" id="app"></main>
+<div id="modal"></div>
+
+<script type="module">
+/* ================= KONFIGURATION ================= */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyAFL2Mz01jBDTiJwjrsDEqiyrPAQaZ2VuA",
+  authDomain: "kolloquium-fs27.firebaseapp.com",
+  projectId: "kolloquium-fs27",
+  storageBucket: "kolloquium-fs27.firebasestorage.app",
+  messagingSenderId: "1255013128",
+  appId: "1:1255013128:web:7ac9ef69cfaba81e7f0abd"
+};
+/* ================================================= */
+
+const DATES = [
+  {d:'2027-02-25', hint:'Erste Semesterwoche'},
+  {d:'2027-03-04'},{d:'2027-03-11'},{d:'2027-03-18'},
+  {d:'2027-03-25', hint:'Tag vor Karfreitag'},
+  {d:'2027-04-01', off:'Frühlingsferien'},
+  {d:'2027-04-08'},{d:'2027-04-15'},{d:'2027-04-22'},{d:'2027-04-29'},
+  {d:'2027-05-06', off:'Auffahrt (Feiertag)'},
+  {d:'2027-05-13'},{d:'2027-05-20'},{d:'2027-05-27'},
+  {d:'2027-06-03', hint:'Letzte Semesterwoche'}
+];
+const ACTIVE = DATES.filter(x=>!x.off);
+const HINT = Object.fromEntries(DATES.filter(x=>x.hint).map(x=>[x.d,x.hint]));
+const STATUS = [
+  {k:'idee', l:'Idee'},{k:'geplant', l:'Anfrage geplant'},{k:'angefragt', l:'Angefragt'},
+  {k:'zugesagt', l:'Zugesagt'},{k:'abgesagt', l:'Abgesagt'}
+];
+const FACH = {
+  ag:{l:'Alte Geschichte', c:'var(--ag)'}, lat:{l:'Latinistik', c:'var(--lat)'},
+  gr:{l:'Gräzistik', c:'var(--gr)'}, arch:{l:'Archäologie', c:'var(--arch)'}, and:{l:'Andere', c:'var(--and)'}
+};
+const ORGA = {ag:'Alte Geschichte', kp:'Klassische Philologie', offen:'noch offen'};
+const ROLES = ['Professur','Koordination','Assistenz','Andere'];
+
+const $ = s=>document.querySelector(s);
+const esc = s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = (iso,o={day:'numeric',month:'short'},loc='de-CH')=>new Date(iso+'T12:00').toLocaleDateString(loc,o);
+const kw = iso=>{const d=new Date(iso+'T12:00');const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));t.setUTCDate(t.getUTCDate()+4-(t.getUTCDay()||7));const y=new Date(Date.UTC(t.getUTCFullYear(),0,1));return Math.ceil(((t-y)/864e5+1)/7)};
+const uid = ()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const token = ()=>{const a='abcdefghijkmnpqrstuvwxyz23456789';const r=crypto.getRandomValues(new Uint8Array(24));return [...r].map(x=>a[x%a.length]).join('');};
+const ls = {get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+
+let state = {meta:{team:[]}, candidates:{}, slots:{}, responses:{}};
+let view='programm', filter={person:'', fach:''}, store=null, sync='demo';
+let me = ls.get('kolloq.name')||'';
+let code = ls.get('kolloq.code')||'';
+const LIVE = !!FIREBASE_CONFIG.apiKey;
+const GUEST = new URLSearchParams(location.search).get('t');
+
+/* ---------- Speicher ---------- */
+let F=null, db=null;
+async function fb(){
+  if(F) return;
+  const V='10.12.2';
+  const {initializeApp}=await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`);
+  F=await import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`);
+  db=F.getFirestore(initializeApp(FIREBASE_CONFIG));
+}
+function localStore(){
+  const KEY='kolloq.demo';
+  try{const s=JSON.parse(ls.get(KEY)||'null'); if(s) state={...state,...s};}catch(e){}
+  const persist=()=>{ls.set(KEY,JSON.stringify(state));render();};
+  return {
+    saveCandidate(c){state.candidates[c.id]=c;persist();},
+    deleteCandidate(id){delete state.candidates[id];persist();},
+    saveSlot(d,v){state.slots[d]=v;persist();},
+    saveMeta(m){state.meta=m;persist();},
+    saveResponse(t,v){state.responses[t]={...(state.responses[t]||{}),...v};persist();},
+    watchResponse(){},
+    async getResponse(t){return state.responses[t]||null;}
+  };
+}
+async function firebaseStore(board){
+  await fb();
+  const col=n=>F.collection(db,'boards',board,n);
+  const doc=(n,id)=>F.doc(db,'boards',board,n,id);
+  const fail=e=>{console.error(e);sync='err';renderWho();};
+  const ok=()=>{sync='live';renderWho();};
+  const watched=new Set();
+  const s={
+    saveCandidate:c=>F.setDoc(doc('candidates',c.id),c).catch(fail),
+    deleteCandidate:id=>F.deleteDoc(doc('candidates',id)).catch(fail),
+    saveSlot:(d,v)=>F.setDoc(doc('slots',d),v).catch(fail),
+    saveMeta:m=>F.setDoc(doc('meta','main'),m).catch(fail),
+    saveResponse:(t,v)=>F.setDoc(F.doc(db,'responses',t),v,{merge:true}).catch(fail),
+    watchResponse(t){if(!t||watched.has(t))return;watched.add(t);
+      F.onSnapshot(F.doc(db,'responses',t),d=>{if(d.exists()){state.responses[t]=d.data();render();}},e=>console.warn(e));}
+  };
+  F.onSnapshot(col('candidates'),q=>{const o={};q.forEach(d=>o[d.id]=d.data());state.candidates=o;Object.values(o).forEach(c=>s.watchResponse(c.token));ok();render();},fail);
+  F.onSnapshot(col('slots'),q=>{const o={};q.forEach(d=>o[d.id]=d.data());state.slots=o;render();},fail);
+  F.onSnapshot(doc('meta','main'),d=>{if(d.exists())state.meta=d.data();render();},fail);
+  return s;
+}
+
+/* ---------- Helfer ---------- */
+const cands=()=>Object.values(state.candidates).sort((a,b)=>(a.name||'').localeCompare(b.name||'','de'));
+const team=()=>(state.meta.team||[]);
+const tname=id=>{if(!id)return '';const p=team().find(x=>x.id===id);return p?p.name:'(nicht mehr im Team)';};
+const stamp=c=>({...c,updatedBy:me,updatedAt:new Date().toISOString()});
+const statusPill=k=>{const s=STATUS.find(x=>x.k===k)||STATUS[0];return `<span class="pill s-${s.k}">${s.l}</span>`};
+const fachTag=k=>{const f=FACH[k]||FACH.and;return `<span class="fach" style="background:${f.c}">${f.l}</span>`};
+const resp=c=>c.token?state.responses[c.token]:null;
+const avail=c=>{const r=resp(c);return r&&r.answeredAt?(r.available||[]):(c.wunsch||[]);};
+const pollTag=c=>{const r=resp(c);if(!c.token)return '';return r&&r.answeredAt?`<span class="poll done">Umfrage beantwortet</span>`:`<span class="poll">Umfrage offen</span>`;};
+const guestLink=t=>location.origin+location.pathname+'?t='+t;
+
+/* ---------- Render ---------- */
+let pending=false;
+function render(){
+  if(GUEST) return renderGuest();
+  if(document.activeElement && $('#app').contains(document.activeElement) && document.activeElement.matches('input,textarea')){pending=true;return;}
+  pending=false;
+  renderWho();
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
+  const app=$('#app');
+  if(!me || (LIVE && !code)){app.innerHTML=gateHTML();bindGate();return;}
+  let h=statsHTML();
+  if(!LIVE) h+=`<div class="banner"><b>Demo-Modus:</b> Firebase ist noch nicht verbunden. Einträge werden nur in diesem Browser gespeichert.</div>`;
+  if(!team().length && view!=='settings') h+=`<div class="banner">Noch kein Team erfasst. Unter <b>Team &amp; Einstellungen</b> lassen sich Professor:innen, Koordination und Assistenzen eintragen.</div>`;
+  h+= view==='programm'?programmHTML(): view==='personen'?personenHTML(): settingsHTML();
+  app.innerHTML=h;
+  bind();
+}
+document.addEventListener('focusout',()=>setTimeout(()=>{if(pending)render();},0));
+
+function renderWho(){
+  const lab={live:'Live verbunden',demo:'Demo-Modus',err:'Verbindungsfehler'}[sync];
+  $('#who').innerHTML=`<span><span class="dot ${sync}"></span>${lab}</span>${me?`<span class="chip-me">${esc(me)}</span>`:''}`;
+}
+
+function statsHTML(){
+  const all=cands();
+  const used=new Set(all.filter(c=>c.termin&&c.status!=='abgesagt').map(c=>c.termin));
+  const fix=all.filter(c=>c.status==='zugesagt'&&c.termin);
+  const cnt={};fix.forEach(c=>cnt[c.fach]=(cnt[c.fach]||0)+1);
+  const total=fix.length||1;
+  const seg=Object.keys(FACH).filter(k=>cnt[k]).map(k=>`<div style="width:${cnt[k]/total*100}%;background:${FACH[k].c}"></div>`).join('');
+  const leg=Object.keys(FACH).filter(k=>cnt[k]).map(k=>`<span><i style="background:${FACH[k].c}"></i>${FACH[k].l} ${cnt[k]}</span>`).join('')||'<span>Noch keine fixen Vorträge</span>';
+  return `<div class="stats">
+    <div class="stat"><b>${ACTIVE.length}</b><span>Donnerstage</span></div>
+    <div class="stat"><b>${used.size}</b><span>Termine belegt</span></div>
+    <div class="stat"><b>${ACTIVE.length-used.size}</b><span>Termine frei</span></div>
+    <div class="stat"><b>${all.filter(c=>c.status==='zugesagt').length}<span style="font-size:15px;letter-spacing:0"> / ${all.length}</span></b><span>Zusagen / Personen</span></div>
+    <div class="stat"><span>Fächer im fixen Programm</span><div class="balance">${seg}</div><div class="legend">${leg}</div></div>
+  </div>`;
+}
+
+function programmHTML(){
+  const all=cands();
+  const assignable=all.filter(c=>c.status!=='abgesagt');
+  const open=assignable.filter(c=>!c.termin&&['zugesagt','angefragt'].includes(c.status)).length;
+  let h=`<div class="ptools"><p>Personen ohne Termin lassen sich automatisch auf die freien Donnerstage verteilen. Grundlage sind ihre Antworten aus der Terminumfrage oder die erfassten Wunschtermine.</p>
+    <button class="btn dark" id="auto">Automatisch einteilen${open?` (${open})`:''}</button></div>`;
+  return h+`<div class="timeline">`+DATES.map(x=>{
+    const date=`<div class="date"><div class="d">${fmt(x.d,{day:'numeric'})}</div><div class="m">${fmt(x.d,{month:'short'})}</div><div class="kw">KW ${kw(x.d)}</div></div>`;
+    if(x.off) return `<div class="row off">${date}<div class="slot"><span>${x.off} · kein Kolloquium</span></div></div>`;
+    const here=all.filter(c=>c.termin===x.d&&c.status!=='abgesagt');
+    const wish=all.filter(c=>avail(c).includes(x.d)&&!c.termin&&c.status!=='abgesagt');
+    const talks=here.length?`<div class="talks">${here.map(c=>`<div class="talk" data-open="${c.id}" style="--c:${(FACH[c.fach]||FACH.and).c}">
+        <div class="n">${esc(c.name)} ${statusPill(c.status)}</div>
+        <div class="t">${esc(c.institution||'')}${c.thema?' · '+esc(c.thema):''}${c.koord?' · Koordination: '+esc(tname(c.koord)):''}</div></div>`).join('')}</div>`
+      :`<div class="free">Noch frei</div>`;
+    const opts=assignable.filter(c=>c.termin!==x.d).map(c=>`<option value="${c.id}">${esc(c.name)}${c.termin?' (verschieben von '+fmt(c.termin)+')':''}</option>`).join('');
+    const note=(state.slots[x.d]||{}).note||'';
+    return `<div class="row">${date}<div class="slot">
+      ${x.hint?`<div class="hint">${x.hint}</div>`:''}
+      ${talks}
+      ${wish.length?`<div class="wish">Möglich für: ${wish.map(c=>esc(c.name)).join(', ')}</div>`:''}
+      <div class="slotfoot">
+        ${opts?`<select data-assign="${x.d}"><option value="">+ Person zuteilen …</option>${opts}</select>`:''}
+        <input class="note" data-note="${x.d}" placeholder="Notiz zum Termin (z. B. Doppelsitzung, Raum, Apéro)" value="${esc(note)}">
+      </div></div></div>`;
+  }).join('')+`</div>`;
+}
+
+function personenHTML(){
+  let all=cands();
+  if(filter.person) all=all.filter(c=>c.anfrage===filter.person||c.koord===filter.person);
+  if(filter.fach) all=all.filter(c=>c.fach===filter.fach);
+  const ps=`<select id="fperson"><option value="">Alle Personen im Team</option>${team().map(p=>`<option value="${p.id}" ${filter.person===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select>`;
+  const ff=Object.keys(FACH).map(k=>`<button class="filt ${filter.fach===k?'on':''}" data-ff="${k}">${FACH[k].l}</button>`).join('');
+  const cols=STATUS.map((s,si)=>{
+    const list=all.filter(c=>(c.status||'idee')===s.k);
+    return `<div class="col" data-col="${s.k}"><h3>${s.l}<span>${list.length}</span></h3>${list.map(c=>cardHTML(c,si)).join('')||'<div class="empty">–</div>'}</div>`;
+  }).join('');
+  return `<div class="tools">${ps}${ff}<span class="sp"></span><button class="btn" id="add">+ Person erfassen</button></div><div class="board">${cols}</div>`;
+}
+function cardHTML(c,si){
+  const last=(c.log||[]).slice(-1)[0];
+  return `<div class="card" draggable="true" data-id="${c.id}" data-open="${c.id}" style="--c:${(FACH[c.fach]||FACH.and).c}">
+    <div class="n">${esc(c.name)}</div>
+    <div class="i">${esc(c.institution||'')}</div>
+    ${c.thema?`<div class="th">${esc(c.thema)}</div>`:''}
+    <div class="kv">
+      <span>${fachTag(c.fach)} ${pollTag(c)}</span>
+      <span>Angefragt von <b>${esc(tname(c.anfrage))||'–'}</b></span>
+      <span>Koordination Gast: <b>${esc(tname(c.koord))||'–'}</b></span>
+      <span>Essen/Unterkunft: <b>${ORGA[c.orga||'offen']}</b>${c.hotel?' · Übernachtung':''}</span>
+      <span>Termin: <b>${c.termin?fmt(c.termin,{weekday:'short',day:'numeric',month:'short'}):'–'}</b></span>
+    </div>
+    ${last?`<div class="last">${fmt(last.at.slice(0,10))} · ${esc(last.text)}</div>`:''}
+    <div class="mv"><button data-mv="${c.id}" data-dir="-1" ${si===0?'style="visibility:hidden"':''} aria-label="Status zurück">←</button><button data-mv="${c.id}" data-dir="1" ${si===STATUS.length-1?'style="visibility:hidden"':''} aria-label="Status weiter">→</button></div>
+  </div>`;
+}
+
+function settingsHTML(){
+  return `<div class="settings">
+    <section><h3>Team</h3>
+      <p class="muted" style="margin:0">Alle, die an der Planung beteiligt sind. Die Namen erscheinen in den Feldern «Angefragt von» und «Koordination Gast». Zugriff erhält, wer die Adresse und den Zugangscode hat. Ein eigenes Konto braucht es nicht.</p>
+      <div class="team">${team().map(p=>`<div class="tr"><input type="text" data-tn="${p.id}" value="${esc(p.name)}" placeholder="Name"><select data-tr="${p.id}">${ROLES.map(r=>`<option ${p.role===r?'selected':''}>${r}</option>`).join('')}</select><button class="x" data-tx="${p.id}" aria-label="Entfernen">✕</button></div>`).join('')||'<div class="muted">Noch niemand erfasst.</div>'}</div>
+      <button class="btn ghost sm" id="tadd">+ Person hinzufügen</button>
+    </section>
+    <section><h3>Ich</h3>
+      <div class="grid"><div><label>Mein Name (für Änderungsvermerke)</label><input type="text" id="setme" value="${esc(me)}"></div>
+      ${LIVE?`<div><label>Zugangscode dieser Planung</label><input type="text" value="${esc(code)}" readonly></div>`:''}</div>
+    </section>
+    <section><h3>Export</h3>
+      <p class="muted" style="margin:0 0 10px">Alle Kandidat:innen als Tabelle (CSV, öffnet in Excel).</p>
+      <button class="btn ghost" id="csv">CSV herunterladen</button>
+      ${LIVE?' <button class="btn ghost" id="logout">Abmelden</button>':''}
+    </section></div>`;
+}
+
+/* ---------- Gate ---------- */
+function gateHTML(){
+  return `<div class="gate"><h2>Willkommen</h2><p>${LIVE?'Bitte Zugangscode und Namen eingeben. Der Name erscheint bei deinen Änderungen.':'Wie heisst du? Der Name erscheint bei deinen Änderungen.'}</p>
+    ${LIVE?`<div class="f"><label>Zugangscode</label><input type="text" id="g-code" value="${esc(code)}" autocomplete="off"></div>`:''}
+    <div class="f"><label>Name</label><input type="text" id="g-name" value="${esc(me)}" placeholder="z. B. Lena-Sophie"></div>
+    <button class="btn" id="g-go">Weiter</button><p class="err" style="color:var(--red);margin:12px 0 0"></p></div>`;
+}
+function bindGate(){
+  $('#g-go').onclick=async()=>{
+    const n=$('#g-name').value.trim(); if(!n) return;
+    if(LIVE){const c=$('#g-code').value.trim(); if(c.length<16){$('.gate .err').textContent='Der Zugangscode ist zu kurz.';return;} code=c; ls.set('kolloq.code',c);}
+    me=n; ls.set('kolloq.name',n);
+    if(LIVE) await start();
+    render();
+  };
+}
+
+/* ---------- Events ---------- */
+function bind(){
+  document.querySelectorAll('[data-open]').forEach(el=>el.addEventListener('click',e=>{if(e.target.closest('[data-mv]'))return;e.stopPropagation();openCand(el.dataset.open);}));
+  document.querySelectorAll('[data-assign]').forEach(s=>s.onchange=()=>{const c=state.candidates[s.value];if(!c)return;store.saveCandidate(stamp({...c,termin:s.dataset.assign}));});
+  document.querySelectorAll('[data-note]').forEach(i=>i.onchange=()=>store.saveSlot(i.dataset.note,{note:i.value,updatedBy:me}));
+  document.querySelectorAll('[data-mv]').forEach(b=>b.onclick=e=>{e.stopPropagation();const c=state.candidates[b.dataset.mv];const i=STATUS.findIndex(s=>s.k===(c.status||'idee'))+(+b.dataset.dir);if(i<0||i>=STATUS.length)return;store.saveCandidate(stamp({...c,status:STATUS[i].k}));});
+  const fp=$('#fperson'); if(fp) fp.onchange=()=>{filter.person=fp.value;render();};
+  document.querySelectorAll('[data-ff]').forEach(b=>b.onclick=()=>{filter.fach=filter.fach===b.dataset.ff?'':b.dataset.ff;render();});
+  const add=$('#add'); if(add) add.onclick=()=>openCand(null);
+  const au=$('#auto'); if(au) au.onclick=autoPlan;
+  document.querySelectorAll('.card').forEach(c=>c.addEventListener('dragstart',e=>e.dataTransfer.setData('text/plain',c.dataset.id)));
+  document.querySelectorAll('.col').forEach(col=>{
+    col.addEventListener('dragover',e=>{e.preventDefault();col.classList.add('over');});
+    col.addEventListener('dragleave',()=>col.classList.remove('over'));
+    col.addEventListener('drop',e=>{e.preventDefault();col.classList.remove('over');const c=state.candidates[e.dataTransfer.getData('text/plain')];if(c&&c.status!==col.dataset.col)store.saveCandidate(stamp({...c,status:col.dataset.col}));});
+  });
+  const saveTeam=t=>store.saveMeta({...state.meta,team:t});
+  document.querySelectorAll('[data-tn]').forEach(i=>i.onchange=()=>saveTeam(team().map(p=>p.id===i.dataset.tn?{...p,name:i.value.trim()}:p)));
+  document.querySelectorAll('[data-tr]').forEach(s=>s.onchange=()=>saveTeam(team().map(p=>p.id===s.dataset.tr?{...p,role:s.value}:p)));
+  document.querySelectorAll('[data-tx]').forEach(b=>b.onclick=()=>saveTeam(team().filter(p=>p.id!==b.dataset.tx)));
+  const ta=$('#tadd'); if(ta) ta.onclick=()=>{saveTeam([...team(),{id:uid(),name:'',role:'Professur'}]);setTimeout(()=>{const l=[...document.querySelectorAll('[data-tn]')].pop();if(l)l.focus();},50);};
+  const sm=$('#setme'); if(sm) sm.onchange=()=>{me=sm.value.trim()||me;ls.set('kolloq.name',me);renderWho();};
+  const csv=$('#csv'); if(csv) csv.onclick=exportCSV;
+  const lo=$('#logout'); if(lo) lo.onclick=()=>{ls.set('kolloq.code','');location.reload();};
+}
+$('#nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;render();};
+
+/* ---------- Dialog Person ---------- */
+function openCand(id){
+  const c=id?{...state.candidates[id]}:{id:uid(),name:'',institution:'',fach:'ag',thema:'',anfrage:'',koord:'',orga:'offen',hotel:false,wunsch:[],status:'idee',termin:'',log:[],kontakt:''};
+  c.wunsch=[...(c.wunsch||[])]; c.log=[...(c.log||[])];
+  let offer=null;
+  const sel=(opts,v)=>opts.map(([k,l])=>`<option value="${k}" ${String(v)===String(k)?'selected':''}>${esc(l)}</option>`).join('');
+  const teamOpts=[['','noch offen'],...team().map(p=>[p.id,`${p.name||'(ohne Namen)'} · ${p.role}`])];
+  const draw=()=>{
+    const r=resp(c);
+    const usedBy=d=>cands().some(x=>x.id!==c.id&&x.termin===d&&x.status!=='abgesagt');
+    if(!offer) offer=r?.offered?[...r.offered]:ACTIVE.map(x=>x.d).filter(d=>!usedBy(d));
+    let poll;
+    if(!c.token){
+      poll=`<p style="margin:0 0 8px">Termine auswählen, die der Gast angeboten bekommt. Danach einen Link erstellen und dem Gast per Mail schicken.</p>
+        <div class="checks">${ACTIVE.map(x=>`<label class="${offer.includes(x.d)?'on':''}"><input type="checkbox" data-of="${x.d}" ${offer.includes(x.d)?'checked':''}>${fmt(x.d)}${usedBy(x.d)?' ·&nbsp;belegt':''}</label>`).join('')}</div>
+        <div style="margin-top:10px"><button class="btn dark sm" id="f-mkpoll">Umfrage-Link erstellen</button></div>`;
+    } else {
+      const ans=r&&r.answeredAt;
+      poll=`${ans?`<p style="margin:0 0 6px"><b style="color:var(--ok)">Beantwortet</b> am ${new Date(r.answeredAt).toLocaleDateString('de-CH',{day:'numeric',month:'long'})}. Möglich:</p>
+          <div class="checks">${(r.offered||[]).map(d=>`<label class="${(r.available||[]).includes(d)?'yes':''}">${fmt(d)}</label>`).join('')}</div>
+          ${r.comment?`<p style="margin:8px 0 0"><i>«${esc(r.comment)}»</i></p>`:''}`
+        :`<p style="margin:0">Noch keine Antwort. Angeboten: ${(r?.offered||[]).map(d=>fmt(d)).join(', ')||'–'}</p>`}
+        <div class="link"><input type="text" readonly value="${esc(guestLink(c.token))}" id="f-plink"><button class="btn ghost sm" id="f-copy">Kopieren</button></div>`;
+    }
+    $('#modal').innerHTML=`<div class="modal" id="ov"><div class="dlg" role="dialog" aria-modal="true">
+      <h2>${id?esc(c.name):'Neue Person'}</h2>
+      <div class="grid">
+        <div><label>Name</label><input type="text" id="f-name" value="${esc(c.name)}" placeholder="Prof. Dr. …"></div>
+        <div><label>Institution / Ort</label><input type="text" id="f-inst" value="${esc(c.institution)}"></div>
+        <div><label>Fach</label><select id="f-fach">${sel(Object.entries(FACH).map(([k,v])=>[k,v.l]),c.fach)}</select></div>
+        <div><label>Status</label><select id="f-status">${sel(STATUS.map(s=>[s.k,s.l]),c.status)}</select></div>
+        <div class="full"><label>Thema / Arbeitstitel</label><input type="text" id="f-thema" value="${esc(c.thema)}"></div>
+        <div><label>Kontakt (E-Mail)</label><input type="text" id="f-kontakt" value="${esc(c.kontakt||'')}"></div>
+        <div><label>Termin</label><select id="f-termin">${sel([['','noch kein Termin'],...ACTIVE.map(x=>[x.d,fmt(x.d,{weekday:'short',day:'numeric',month:'long'})])],c.termin)}</select></div>
+      </div>
+      <h4>Zuständigkeiten</h4>
+      <div class="grid">
+        <div><label>Angefragt von</label><select id="f-anfrage">${sel(teamOpts,c.anfrage)}</select></div>
+        <div><label>Koordination Gast</label><select id="f-koord">${sel(teamOpts,c.koord)}</select></div>
+        <div><label>Essen / Unterkunft über</label><select id="f-orga">${sel(Object.entries(ORGA),c.orga)}</select></div>
+        <div><label>&nbsp;</label><div class="checks"><label class="${c.hotel?'on':''}"><input type="checkbox" id="f-hotel" ${c.hotel?'checked':''}>Übernachtung nötig</label></div></div>
+      </div>
+      <h4>Terminumfrage</h4>
+      <div class="pollbox">${poll}</div>
+      ${!c.token?`<h4>Wunschtermine (falls ohne Umfrage bekannt)</h4><div class="checks">${ACTIVE.map(x=>`<label class="${c.wunsch.includes(x.d)?'on':''}"><input type="checkbox" data-w="${x.d}" ${c.wunsch.includes(x.d)?'checked':''}>${fmt(x.d)}</label>`).join('')}</div>`:''}
+      <h4>Kommunikation</h4>
+      <div class="log">${c.log.length?c.log.slice().reverse().map(l=>`<div><small>${fmt(l.at.slice(0,10),{day:'numeric',month:'short',year:'numeric'})} · ${esc(l.by)}</small>${esc(l.text)}</div>`).join(''):'<div style="color:var(--muted)">Noch keine Einträge</div>'}</div>
+      <div class="logadd"><input type="text" id="f-log" placeholder="z. B. Anfrage per Mail verschickt"><button class="btn ghost" id="f-logadd">Eintragen</button></div>
+      ${c.updatedBy?`<div class="footer-meta">Zuletzt geändert von ${esc(c.updatedBy)}, ${new Date(c.updatedAt).toLocaleString('de-CH',{dateStyle:'medium',timeStyle:'short'})}</div>`:''}
+      <div class="actions">
+        <div>${id?`<button class="btn danger" id="f-del">Löschen</button>`:''}</div>
+        <div><button class="btn ghost" id="f-cancel">Abbrechen</button> <button class="btn" id="f-save">Speichern</button></div>
+      </div></div></div>`;
+    const read=()=>{c.name=$('#f-name').value.trim();c.institution=$('#f-inst').value.trim();c.fach=$('#f-fach').value;c.status=$('#f-status').value;c.thema=$('#f-thema').value.trim();c.anfrage=$('#f-anfrage').value;c.koord=$('#f-koord').value;c.orga=$('#f-orga').value;c.kontakt=$('#f-kontakt').value.trim();c.termin=$('#f-termin').value;c.hotel=$('#f-hotel').checked;};
+    document.querySelectorAll('[data-w]').forEach(w=>w.onchange=()=>{read();c.wunsch=w.checked?[...c.wunsch,w.dataset.w]:c.wunsch.filter(x=>x!==w.dataset.w);draw();});
+    document.querySelectorAll('[data-of]').forEach(w=>w.onchange=()=>{read();offer=w.checked?[...offer,w.dataset.of]:offer.filter(x=>x!==w.dataset.of);draw();});
+    const mk=$('#f-mkpoll'); if(mk) mk.onclick=async()=>{
+      read(); if(!c.name){$('#f-name').focus();return;}
+      if(!offer.length) return;
+      c.token=token();
+      const sorted=ACTIVE.map(x=>x.d).filter(d=>offer.includes(d));
+      await store.saveResponse(c.token,{name:c.name,offered:sorted,available:[],createdAt:new Date().toISOString()});
+      state.responses[c.token]={name:c.name,offered:sorted,available:[]};
+      store.watchResponse(c.token);
+      c.log.push({at:new Date().toISOString(),by:me,text:'Terminumfrage erstellt'});
+      store.saveCandidate(stamp(c));
+      draw();
+    };
+    const cp=$('#f-copy'); if(cp) cp.onclick=()=>{const i=$('#f-plink');i.select();try{navigator.clipboard.writeText(i.value);}catch(e){document.execCommand('copy');}cp.textContent='Kopiert ✓';};
+    $('#f-hotel').onchange=()=>{read();draw();};
+    $('#f-logadd').onclick=()=>{const t=$('#f-log').value.trim();if(!t)return;read();c.log.push({at:new Date().toISOString(),by:me,text:t});draw();};
+    $('#f-log').onkeydown=e=>{if(e.key==='Enter')$('#f-logadd').click();};
+    $('#f-cancel').onclick=close;
+    $('#ov').onclick=e=>{if(e.target.id==='ov')close();};
+    $('#f-save').onclick=()=>{read();if(!c.name){$('#f-name').focus();return;}store.saveCandidate(stamp(c));close();};
+    const del=$('#f-del'); if(del) del.onclick=()=>{
+      del.outerHTML=`<span style="font-size:13px">Wirklich löschen? <button class="btn danger" id="f-del2">Ja, löschen</button></span>`;
+      $('#f-del2').onclick=()=>{store.deleteCandidate(id);close();};
+    };
+  };
+  draw();
+}
+function close(){$('#modal').innerHTML='';if(pending)render();}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#modal').innerHTML&&!GUEST)close();});
+
+/* ---------- Automatische Einteilung ---------- */
+function computePlan(statuses){
+  const all=cands().filter(c=>c.status!=='abgesagt');
+  const fixed=all.filter(c=>c.termin);
+  const taken=new Set(fixed.map(c=>c.termin));
+  const free=ACTIVE.map(x=>x.d).filter(d=>!taken.has(d));
+  const pool=all.filter(c=>!c.termin&&statuses.includes(c.status));
+  const opts={};pool.forEach(c=>opts[c.id]=avail(c).filter(d=>free.includes(d)));
+  const noAvail=pool.filter(c=>!avail(c).length);
+  const cand=pool.filter(c=>opts[c.id].length).sort((a,b)=>opts[a.id].length-opts[b.id].length||(a.status==='zugesagt'?-1:1));
+  // maximale Zuordnung (augmentierende Pfade)
+  const match={}; // date -> id
+  const tryAssign=(id,seen)=>{for(const d of opts[id]){if(seen.has(d))continue;seen.add(d);if(!match[d]||tryAssign(match[d],seen)){match[d]=id;return true;}}return false;};
+  cand.forEach(c=>tryAssign(c.id,new Set()));
+  // Feinschliff: Randtermine meiden, gleiches Fach nicht direkt hintereinander
+  const order=ACTIVE.map(x=>x.d);
+  const fachOf=id=>state.candidates[id].fach;
+  const cost=m=>{const at={};fixed.forEach(c=>at[c.termin]=c.fach);Object.entries(m).forEach(([d,id])=>at[d]=fachOf(id));
+    let s=0;Object.keys(m).forEach(d=>{if(HINT[d])s+=1;});
+    for(let i=1;i<order.length;i++){if(at[order[i]]&&at[order[i]]===at[order[i-1]])s+=2;}return s;};
+  let improved=true,guard=0;
+  while(improved&&guard++<60){
+    improved=false;const base=cost(match);
+    for(const [d,id] of Object.entries(match)){
+      for(const d2 of opts[id]){ if(d2===d)continue;
+        const m2={...match};const other=m2[d2];
+        if(other){ if(!opts[other].includes(d))continue; m2[d]=other; } else delete m2[d];
+        m2[d2]=id;
+        if(cost(m2)<base){Object.keys(match).forEach(k=>delete match[k]);Object.assign(match,m2);improved=true;break;}
+      }
+      if(improved)break;
+    }
+  }
+  const placed=new Set(Object.values(match));
+  const unplaced=cand.filter(c=>!placed.has(c.id));
+  return {match,noAvail,unplaced,free};
+}
+function autoPlan(){
+  let statuses=['zugesagt','angefragt'];
+  const draw=()=>{
+    const {match,noAvail,unplaced}=computePlan(statuses);
+    const rows=ACTIVE.filter(x=>match[x.d]).map(x=>{const c=state.candidates[match[x.d]];return `<tr><td><input type="checkbox" data-take="${x.d}" checked></td><td><b>${fmt(x.d,{weekday:'short',day:'numeric',month:'long'})}</b>${x.hint?`<br><span class="hint">${x.hint}</span>`:''}</td><td>${esc(c.name)}<br><span class="muted">${esc(c.institution||'')}</span></td><td>${fachTag(c.fach)} ${statusPill(c.status)}</td></tr>`;}).join('');
+    $('#modal').innerHTML=`<div class="modal" id="ov"><div class="dlg" role="dialog" aria-modal="true">
+      <h2>Vorschlag für die Einteilung</h2>
+      <p class="muted" style="margin-top:-8px">Bereits fixierte Termine bleiben unverändert. Verteilt werden nur Personen ohne Termin, und nur auf Daten, die sie in der Umfrage oder als Wunschtermin angegeben haben. Randtermine werden möglichst gemieden, ebenso dasselbe Fach an zwei Donnerstagen hintereinander.</p>
+      <div class="checks" style="margin:10px 0 16px"><label class="${statuses.includes('angefragt')?'on':''}"><input type="checkbox" id="a-incl" ${statuses.includes('angefragt')?'checked':''}>Auch «Angefragt» einbeziehen, nicht nur «Zugesagt»</label></div>
+      ${rows?`<table class="plan">${rows}</table>`:'<p>Mit den aktuellen Angaben lässt sich niemand automatisch einteilen.</p>'}
+      ${unplaced.length?`<h4>Kein passender freier Termin</h4><p class="muted">${unplaced.map(c=>esc(c.name)).join(', ')}. Alle ihre möglichen Termine sind schon belegt. Eventuell eine Doppelsitzung prüfen oder weitere Termine anfragen.</p>`:''}
+      ${noAvail.length?`<h4>Noch keine Verfügbarkeit erfasst</h4><p class="muted">${noAvail.map(c=>esc(c.name)).join(', ')}</p>`:''}
+      <div class="actions"><span></span><div><button class="btn ghost" id="a-cancel">Abbrechen</button> ${rows?'<button class="btn" id="a-ok">Ausgewählte übernehmen</button>':''}</div></div>
+    </div></div>`;
+    $('#a-incl').onchange=e=>{statuses=e.target.checked?['zugesagt','angefragt']:['zugesagt'];draw();};
+    $('#a-cancel').onclick=close;
+    $('#ov').onclick=e=>{if(e.target.id==='ov')close();};
+    const ok=$('#a-ok'); if(ok) ok.onclick=()=>{
+      document.querySelectorAll('[data-take]:checked').forEach(cb=>{const c=state.candidates[match[cb.dataset.take]];
+        store.saveCandidate(stamp({...c,termin:cb.dataset.take,log:[...(c.log||[]),{at:new Date().toISOString(),by:me,text:'Automatisch eingeteilt: '+fmt(cb.dataset.take,{day:'numeric',month:'long'})}]}));});
+      close();
+    };
+  };
+  draw();
+}
+
+/* ---------- Gastansicht (Terminumfrage) ---------- */
+let guestData=null, guestSel=null, guestSent=false;
+async function renderGuest(){
+  $('#bar').style.display='none';
+  $('#sub').textContent='Terminumfrage · Date poll';
+  const app=$('#app');
+  if(!guestData){
+    app.innerHTML=`<div class="guest"><p class="muted">Wird geladen … / Loading …</p></div>`;
+    try{
+      if(LIVE){await fb();const d=await F.getDoc(F.doc(db,'responses',GUEST));guestData=d.exists()?d.data():false;}
+      else {guestData=await store.getResponse(GUEST)||false;}
+    }catch(e){console.error(e);guestData=false;}
+    guestSel=guestData?[...(guestData.available||[])]:[];
+    guestSent=!!(guestData&&guestData.answeredAt);
+  }
+  if(!guestData){app.innerHTML=`<div class="guest"><h2>Link ungültig</h2><p class="en">This link is not valid. Please contact the organisers.</p></div>`;return;}
+  const g=guestData;
+  app.innerHTML=`<div class="guest">
+    <h2>Ihr Vortrag im Kolloquium</h2><p class="en">Your talk in the Ancient History colloquium</p>
+    <p style="margin-top:16px">Für <b>${esc(g.name)}</b>: Bitte wählen Sie alle Donnerstage, an denen ein Vortrag für Sie möglich wäre. Das Kolloquium findet jeweils von 16.15 bis 18.00&nbsp;Uhr an der Universität Bern statt.</p>
+    <p class="en">Please select all Thursdays on which you could give your talk (4.15–6 pm, University of Bern).</p>
+    <div class="dates">${(g.offered||[]).map(d=>`<label class="${guestSel.includes(d)?'on':''}"><input type="checkbox" data-gd="${d}" ${guestSel.includes(d)?'checked':''}>${fmt(d,{weekday:'short',day:'numeric',month:'long'})}<small>${fmt(d,{weekday:'short',day:'numeric',month:'long'},'en-GB')}</small></label>`).join('')}</div>
+    <label>Bemerkung / Comment</label>
+    <textarea id="g-com" placeholder="optional">${esc(g.comment||'')}</textarea>
+    <div style="margin-top:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button class="btn" id="g-send">${guestSent?'Antwort aktualisieren / Update':'Antwort senden / Submit'}</button><span class="muted">${guestSel.length} Termin(e) gewählt / selected</span></div>
+    ${guestSent?`<div class="thanks">Vielen Dank, Ihre Antwort ist eingegangen. Sie können sie hier jederzeit anpassen.<br><span style="font-size:13px">Thank you, your answer has been received. You can update it here at any time.</span></div>`:''}
+  </div>`;
+  document.querySelectorAll('[data-gd]').forEach(cb=>cb.onchange=()=>{guestData.comment=$('#g-com').value;guestSel=cb.checked?[...guestSel,cb.dataset.gd]:guestSel.filter(x=>x!==cb.dataset.gd);renderGuest();});
+  $('#g-send').onclick=async()=>{
+    const comment=$('#g-com').value.trim();
+    const v={available:(g.offered||[]).filter(d=>guestSel.includes(d)),comment,answeredAt:new Date().toISOString()};
+    try{
+      if(LIVE){await F.setDoc(F.doc(db,'responses',GUEST),v,{merge:true});}
+      else store.saveResponse(GUEST,v);
+      Object.assign(guestData,v);guestSent=true;renderGuest();
+    }catch(e){console.error(e);$('#g-send').textContent='Fehler, bitte erneut versuchen / Error, please retry';}
+  };
+}
+
+/* ---------- Export ---------- */
+function exportCSV(){
+  const head=['Name','Institution','Fach','Thema','Status','Termin','Angefragt von','Koordination Gast','Essen/Unterkunft','Übernachtung','Verfügbar','Umfrage','Kontakt','Letzte Kommunikation'];
+  const rows=cands().map(c=>{const l=(c.log||[]).slice(-1)[0];const r=resp(c);return [c.name,c.institution,(FACH[c.fach]||FACH.and).l,c.thema,(STATUS.find(s=>s.k===c.status)||STATUS[0]).l,c.termin?fmt(c.termin,{day:'2-digit',month:'2-digit',year:'numeric'}):'',tname(c.anfrage),tname(c.koord),ORGA[c.orga||'offen'],c.hotel?'ja':'nein',avail(c).map(d=>fmt(d)).join(', '),c.token?(r&&r.answeredAt?'beantwortet':'offen'):'',c.kontakt||'',l?l.text:''];});
+  const csv='﻿'+[head,...rows].map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(';')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='Kolloquium_FS2027_Kandidaturen.csv';a.click();
+}
+
+/* ---------- Start ---------- */
+async function start(){
+  try{store=await firebaseStore(code);}catch(e){console.error(e);sync='err';}
+}
+if(!LIVE){ store=localStore(); sync='demo'; }
+else if(code&&me&&!GUEST){ await start(); }
+render();
+</script>
+</body>
+</html>
