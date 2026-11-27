@@ -186,7 +186,12 @@ textarea{min-height:60px;resize:vertical}
 .settings h3{margin:0 0 6px;font-weight:600}
 .settings section+section{margin-top:26px;padding-top:20px;border-top:1px solid var(--line)}
 .team{display:flex;flex-direction:column;gap:8px;margin:12px 0}
-.team .tr{display:grid;grid-template-columns:minmax(0,1fr) 160px 150px 36px;gap:8px}
+.team .tr{display:grid;grid-template-columns:minmax(0,1fr) 150px 140px 40px 36px;gap:8px}
+.team .ok{border:1px solid var(--line);background:#fff;color:#c9c4bb;font-size:17px;font-weight:700}
+.team .ok.need{background:var(--red);border-color:var(--red);color:#fff}
+.team .ok.done{background:#eef7f1;border-color:#b9dcc5;color:var(--ok)}
+.team .tr.dirty input,.team .tr.dirty select{border-color:var(--red)}
+.team .ab:disabled{opacity:.4;cursor:default}
 .team .ab{border:1px solid var(--line);background:#fff;font-size:13px;padding:0 8px}
 .team .ab:hover{border-color:var(--ink)}
 .team .x{border:1px solid var(--line);background:#fff;color:var(--muted)}
@@ -203,8 +208,11 @@ textarea{min-height:60px;resize:vertical}
   .head h1{font-size:23px}
   .stat b{font-size:22px}
   .logo{display:none}
-  .team .tr{grid-template-columns:minmax(0,1fr) 110px 36px}
-  .team .ab{grid-column:1/3;padding:6px 8px;text-align:left}
+  .team .tr{grid-template-columns:minmax(0,1fr) 40px 36px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+  .team .tr select{grid-column:1/2;grid-row:2}
+  .team .ab{grid-column:2/4;grid-row:2;padding:6px 4px;font-size:12px}
+  .team .tr input{grid-column:1/2;grid-row:1}
+  .team .ok{grid-column:2;grid-row:1}.team .x{grid-column:3;grid-row:1}
   .guest{padding:22px 18px;margin-top:16px}
 }
 </style>
@@ -471,6 +479,8 @@ function openAbsence(pid){
   draw();
 }
 let joinRole=null;
+const teamDraft={};let lastSaved=null;
+const teamRows=()=>[...team(),...Object.entries(teamDraft).filter(([id,d])=>d.isNew&&!team().some(p=>p.id===id)).map(([id,d])=>({id,name:d.name,role:d.role,isNew:true,abwesend:[]}))];
 function ensureMember(){if(!joinRole||!me||myId())return;const r=joinRole;joinRole=null;store.saveMeta({...state.meta,team:[...team(),{id:uid(),name:me,role:r,abwesend:[]}]});}
 const myId=()=>{const low=x=>(x||'').trim().toLowerCase();let p=team().find(t=>low(t.name)===low(me));
   if(!p){const la=low(ls.get('kolloq.last')||me.split(' ').pop());const hits=team().filter(t=>la&&low(t.name).split(/\s+/).includes(la));if(hits.length===1)p=hits[0];}
@@ -486,15 +496,16 @@ function personenHTML(){
     <td>${esc(tname(c.anfrage))||'<span class="muted">–</span>'}</td>
     <td>${esc(tname(c.koord))||'<span class="muted">–</span>'}</td></tr>`).join('');
   return `<div class="tools"><span class="sp"></span><button class="btn" id="add">+ Person erfassen</button></div>
-    <div class="tblwrap"><table class="tbl"><thead><tr><th>Name</th><th>Status</th><th>Zuständig</th><th>Koordination Gast</th></tr></thead>
+    <div class="tblwrap"><table class="tbl"><thead><tr><th>Name</th><th>Status</th><th>Angefragt von</th><th>Koordination Gast</th></tr></thead>
     <tbody>${rows||'<tr><td colspan="4" class="muted" style="padding:18px 10px">Noch keine Einträge.</td></tr>'}</tbody></table></div>`;
 }
 
 function settingsHTML(){
   return `<div class="settings">
     <section><h3>Team</h3>
-      <p class="muted" style="margin:0">Alle, die an der Planung beteiligt sind. Die Namen erscheinen in den Feldern «Zuständig» und «Koordination Gast», Abwesenheiten automatisch im Kalender. Zugriff erhält, wer die Adresse und den Zugangscode hat. Wer sich neu anmeldet, wird automatisch ins Team aufgenommen.</p>
-      <div class="team">${team().map(p=>`<div class="tr"><input type="text" data-tn="${p.id}" value="${esc(p.name)}" placeholder="Name"><select data-tr="${p.id}">${ROLES.map(r=>`<option ${p.role===r?'selected':''}>${r}</option>`).join('')}</select><button class="ab" data-abs="${p.id}">Abwesend${(p.abwesend||[]).length?` (${p.abwesend.length})`:' …'}</button><button class="x" data-tx="${p.id}" aria-label="Entfernen">✕</button></div>`).join('')||'<div class="muted">Noch niemand erfasst.</div>'}</div>
+      <p class="muted" style="margin:0">Alle, die an der Planung beteiligt sind. Die Namen erscheinen in den Feldern «Angefragt von» und «Koordination Gast», Abwesenheiten automatisch im Kalender. Zugriff erhält, wer die Adresse und den Zugangscode hat. Wer sich neu anmeldet, wird automatisch ins Team aufgenommen.</p>
+      <div class="team">${teamRows().map(p=>{const d=teamDraft[p.id];const name=d?d.name:p.name,role=d?d.role:p.role,dirty=!!d,saved=lastSaved===p.id;return `<div class="tr ${dirty?'dirty':''}"><input type="text" data-tn="${p.id}" value="${esc(name)}" placeholder="Vor- und Nachname"><select data-tr="${p.id}">${ROLES.map(r=>`<option ${role===r?'selected':''}>${r}</option>`).join('')}</select><button class="ab" data-abs="${p.id}" ${p.isNew?'disabled':''}>Abwesend${(p.abwesend||[]).length?` (${p.abwesend.length})`:' …'}</button><button class="ok ${dirty?'need':saved?'done':''}" data-tok="${p.id}" title="${dirty?'Änderung speichern':'Gespeichert'}" aria-label="Speichern">✓</button><button class="x" data-tx="${p.id}" aria-label="Entfernen">✕</button></div>`;}).join('')||'<div class="muted">Noch niemand erfasst.</div>'}</div>
+      <p class="muted" style="margin:0 0 10px;font-size:12.5px">Änderungen mit dem Häkchen bestätigen. Ein grünes Häkchen bedeutet: gespeichert.</p>
       <button class="btn ghost sm" id="tadd">+ Person hinzufügen</button>
     </section>
     <section><h3>Export</h3>
@@ -549,10 +560,19 @@ function bind(){
     col.addEventListener('drop',e=>{e.preventDefault();col.classList.remove('over');const c=state.candidates[e.dataTransfer.getData('text/plain')];if(c&&c.status!==col.dataset.col)store.saveCandidate(stamp({...c,status:col.dataset.col}));});
   });
   const saveTeam=t=>store.saveMeta({...state.meta,team:t});
-  document.querySelectorAll('[data-tn]').forEach(i=>i.onchange=()=>saveTeam(team().map(p=>p.id===i.dataset.tn?{...p,name:i.value.trim()}:p)));
-  document.querySelectorAll('[data-tr]').forEach(s=>s.onchange=()=>saveTeam(team().map(p=>p.id===s.dataset.tr?{...p,role:s.value}:p)));
-  document.querySelectorAll('[data-tx]').forEach(b=>b.onclick=()=>saveTeam(team().filter(p=>p.id!==b.dataset.tx)));
-  const ta=$('#tadd'); if(ta) ta.onclick=()=>{saveTeam([...team(),{id:uid(),name:'',role:'Professur'}]);setTimeout(()=>{const l=[...document.querySelectorAll('[data-tn]')].pop();if(l)l.focus();},50);};
+  const rowOf=id=>teamRows().find(p=>p.id===id);
+  const markDirty=id=>{const r=rowOf(id);if(!r)return;const row=document.querySelector(`[data-tn="${id}"]`).closest('.tr');
+    teamDraft[id]={name:row.querySelector('[data-tn]').value,role:row.querySelector('[data-tr]').value,isNew:r.isNew};
+    if(lastSaved===id)lastSaved=null;row.classList.add('dirty');const ok=row.querySelector('[data-tok]');ok.className='ok need';ok.title='Änderung speichern';};
+  document.querySelectorAll('[data-tn]').forEach(i=>{i.oninput=()=>markDirty(i.dataset.tn);i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();document.querySelector(`[data-tok="${i.dataset.tn}"]`).click();}};});
+  document.querySelectorAll('[data-tr]').forEach(s=>s.onchange=()=>markDirty(s.dataset.tr));
+  document.querySelectorAll('[data-tok]').forEach(b=>b.onclick=()=>{const id=b.dataset.tok;const d=teamDraft[id];if(!d)return;
+    if(!d.name.trim()){document.querySelector(`[data-tn="${id}"]`).focus();return;}
+    const exists=team().some(p=>p.id===id);
+    const t=exists?team().map(p=>p.id===id?{...p,name:d.name.trim(),role:d.role}:p):[...team(),{id,name:d.name.trim(),role:d.role,abwesend:[]}];
+    delete teamDraft[id];lastSaved=id;saveTeam(t);render();});
+  document.querySelectorAll('[data-tx]').forEach(b=>b.onclick=()=>{const id=b.dataset.tx;delete teamDraft[id];if(team().some(p=>p.id===id))saveTeam(team().filter(p=>p.id!==id));render();});
+  const ta=$('#tadd'); if(ta) ta.onclick=()=>{const id=uid();teamDraft[id]={name:'',role:'Professur',isNew:true};render();setTimeout(()=>{const l=document.querySelector(`[data-tn="${id}"]`);if(l)l.focus();},30);};
 
   const csv=$('#csv'); if(csv) csv.onclick=exportCSV;
   const lo=$('#logout'); if(lo) lo.onclick=()=>{ls.set('kolloq.code','');ls.set('kolloq.name','');location.reload();};
@@ -597,7 +617,7 @@ function openCand(id){
       </div>
       <h4>Zuständigkeiten</h4>
       <div class="grid">
-        <div><label>Zuständig (angefragt von)</label><select id="f-anfrage">${sel(teamOpts,c.anfrage)}</select></div>
+        <div><label>Angefragt von</label><select id="f-anfrage">${sel(teamOpts,c.anfrage)}</select></div>
         <div><label>Koordination Gast</label><select id="f-koord">${sel(teamOpts,c.koord)}</select></div>
         <div><label>Essen / Unterkunft über</label><select id="f-orga">${orgaOpts(c.orga)}</select></div>
         <div><label>&nbsp;</label><div class="checks"><label class="${c.hotel?'on':''}"><input type="checkbox" id="f-hotel" ${c.hotel?'checked':''}>Übernachtung nötig</label></div></div>
