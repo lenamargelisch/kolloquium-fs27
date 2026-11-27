@@ -122,6 +122,17 @@ nav button.on{color:var(--ink);border-bottom-color:var(--red)}
 .card .mv button:hover{color:var(--red)}
 .empty{color:var(--muted);font-size:13px;padding:6px}
 
+/* Tabelle Kandidat:innen */
+.tblwrap{overflow-x:auto;background:#fff;border:1px solid var(--line);margin-bottom:40px}
+.tbl{width:100%;border-collapse:collapse;font-size:14px;min-width:980px}
+.tbl th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);font-weight:600;padding:10px 10px;border-bottom:2px solid var(--ink);white-space:nowrap}
+.tbl td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl td .muted{font-size:12.5px}
+.tbl tbody tr{cursor:pointer}
+.tbl tbody tr:hover{background:#faf8f5}
+.tbl td:first-child{position:relative;padding-left:16px;min-width:170px}
+.fbar{position:absolute;left:0;top:8px;bottom:8px;width:4px}
+.tbl select.st{width:auto;padding:4px 6px;font-size:12.5px;font-weight:600;border-radius:20px;border:0}
 /* Modal */
 .modal{position:fixed;inset:0;background:rgba(20,20,20,.45);display:flex;align-items:flex-start;justify-content:center;padding:40px 16px;overflow-y:auto;z-index:20}
 .dlg{background:#fff;width:100%;max-width:700px;padding:24px 26px;border-top:5px solid var(--red)}
@@ -259,8 +270,10 @@ const FACH_GROUPS = [
 ];
 const FACH = Object.fromEntries(FACH_GROUPS.flatMap(([,a])=>a.map(([k,l,c])=>[k,{l,c}])));
 const fachOpts = v=>FACH_GROUPS.map(([g,a])=>`<optgroup label="${g}">${a.map(([k,l])=>`<option value="${k}" ${v===k?'selected':''}>${l}</option>`).join('')}</optgroup>`).join('');
-const ORGA = {ag:'Alte Geschichte', kp:'Klassische Philologie', offen:'noch offen'};
-const ROLES = ['Professur','Koordination','Assistenz','Andere'];
+const ORGA_LEGACY = {kp:'Klassische Philologie', offen:'noch offen'};
+const orgaLabel=k=>(k&&FACH[k]&&k!=='and')?FACH[k].l:(ORGA_LEGACY[k]||'noch offen');
+const orgaOpts=v=>`<option value="offen" ${!v||v==='offen'?'selected':''}>noch offen</option>`+FACH_GROUPS.map(([g,a])=>`<optgroup label="${g}">${a.filter(([k])=>k!=='and').map(([k,l])=>`<option value="${k}" ${v===k?'selected':''}>${l}</option>`).join('')}</optgroup>`).join('');
+const ROLES = ['Professur','Dozentur','Koordination','Assistenz','Andere'];
 
 const $ = s=>document.querySelector(s);
 const esc = s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -271,7 +284,7 @@ const token = ()=>{const a='abcdefghijkmnpqrstuvwxyz23456789';const r=crypto.get
 const ls = {get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 
 let state = {meta:{team:[]}, candidates:{}, slots:{}, responses:{}};
-let view='programm', filter={person:'', fach:''}, store=null, sync='demo';
+let view='programm', filter={person:'', fach:'', status:''}, store=null, sync='demo';
 let me = ls.get('kolloq.name')||'';
 let code = ls.get('kolloq.code')||'';
 const LIVE = !!FIREBASE_CONFIG.apiKey;
@@ -328,7 +341,9 @@ const team=()=>(state.meta.team||[]);
 const tname=id=>{if(!id)return '';const p=team().find(x=>x.id===id);return p?p.name:'(nicht mehr im Team)';};
 const stamp=c=>({...c,updatedBy:me,updatedAt:new Date().toISOString()});
 const statusPill=k=>{const s=STATUS.find(x=>x.k===k)||STATUS[0];return `<span class="pill s-${s.k}">${s.l}</span>`};
-const fachTag=k=>{const f=FACH[k]||FACH.and;return `<span class="fach" style="background:${f.c}">${f.l}</span>`};
+const fachLabel=c=>(c.fachText??(FACH[c.fach]?FACH[c.fach].l:'')).trim();
+const fachColor=c=>{const t=fachLabel(c).toLowerCase();const hit=Object.values(FACH).find(f=>f.l.toLowerCase()===t)||Object.values(FACH).find(f=>t&&(f.l.toLowerCase().includes(t)||t.includes(f.l.toLowerCase().split(' ')[0])));return hit?hit.c:'#7a7a7a';};
+const fachTag=c=>fachLabel(c)?`<span class="fach" style="background:${fachColor(c)}">${esc(fachLabel(c))}</span>`:'';
 const resp=c=>c.token?state.responses[c.token]:null;
 const avail=c=>{const r=resp(c);return r&&r.answeredAt?(r.available||[]):(c.wunsch||[]);};
 const pollTag=c=>{const r=resp(c);if(!c.token)return '';return r&&r.answeredAt?`<span class="poll done">Umfrage beantwortet</span>`:`<span class="poll">Umfrage offen</span>`;};
@@ -389,7 +404,7 @@ function programmHTML(){
     const note=(state.slots[x.d]||{}).note||'';
     return lbl+`<button class="tile" data-slot="${x.d}">${head}
       ${x.hint?`<div class="hint">${x.hint}</div>`:''}
-      ${here.length?here.map(c=>`<div class="sp2" style="--c:${(FACH[c.fach]||FACH.and).c}"><div class="n">${esc(c.name)}</div><div class="t">${statusPill(c.status)}</div></div>`).join(''):`<div class="fr">Noch frei</div>`}
+      ${here.length?here.map(c=>`<div class="sp2" style="--c:${fachColor(c)}"><div class="n">${esc(c.name)}</div><div class="t">${statusPill(c.status)}</div></div>`).join(''):`<div class="fr">Noch frei</div>`}
       ${wish.length?`<div class="mini">Möglich: ${wish.map(c=>esc(c.name)).join(', ')}</div>`:''}
       ${abs.length?`<div class="abs">Abwesend: ${abs.map(p=>esc(p.name)).join(', ')}</div>`:''}
       ${note?`<div class="nt">${esc(note)}</div>`:''}
@@ -412,9 +427,9 @@ function openSlot(d){
       <h2>${fmt(d,{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</h2>
       ${x.hint?`<p class="hint" style="margin-top:-8px">${x.hint}</p>`:''}
       <h4>Vortrag</h4>
-      ${here.length?`<div class="cands">${here.map(c=>`<button data-open2="${c.id}"><span><b>${esc(c.name)}</b> <span class="muted">${esc(c.institution||'')}${c.thema?' · '+esc(c.thema):''}</span></span><span>${fachTag(c.fach)} ${statusPill(c.status)}</span></button>`).join('')}</div>
+      ${here.length?`<div class="cands">${here.map(c=>`<button data-open2="${c.id}"><span><b>${esc(c.name)}</b> <span class="muted">${esc(c.institution||'')}${c.thema?' · '+esc(c.thema):''}</span></span><span>${fachTag(c)} ${statusPill(c.status)}</span></button>`).join('')}</div>
         <div style="margin-top:8px">${here.map(c=>`<button class="btn ghost sm" data-unassign="${c.id}">${esc(c.name)} vom Termin lösen</button> `).join('')}</div>`:'<p class="muted" style="margin:0">Noch niemand eingeteilt.</p>'}
-      ${poss.length?`<h4>Möglich an diesem Datum</h4><div class="cands">${poss.map(c=>`<button data-put="${c.id}"><span><b>${esc(c.name)}</b> <span class="muted">${esc(c.institution||'')}</span></span><span>${fachTag(c.fach)} ${statusPill(c.status)} <b style="color:var(--red)">+ einteilen</b></span></button>`).join('')}</div>`:''}
+      ${poss.length?`<h4>Möglich an diesem Datum</h4><div class="cands">${poss.map(c=>`<button data-put="${c.id}"><span><b>${esc(c.name)}</b> <span class="muted">${esc(c.institution||'')}</span></span><span>${fachTag(c)} ${statusPill(c.status)} <b style="color:var(--red)">+ einteilen</b></span></button>`).join('')}</div>`:''}
       ${others.length?`<h4>Andere Person einteilen</h4><select id="s-other"><option value="">Person wählen …</option>${others.map(c=>`<option value="${c.id}">${esc(c.name)}${c.termin?' (bisher '+fmt(c.termin)+')':''}</option>`).join('')}</select>`:''}
       <h4>Abwesend im Team</h4>
       <p style="margin:0" class="${abs.length?'':'muted'}">${abs.length?abs.map(p=>esc(p.name)).join(', '):'Niemand eingetragen'}</p>
@@ -460,31 +475,28 @@ const myId=()=>{const p=team().find(t=>(t.name||'').trim().toLowerCase()===me.tr
 function personenHTML(){
   let all=cands();
   if(filter.person) all=all.filter(c=>c.anfrage===filter.person||c.koord===filter.person);
-  if(filter.fach) all=all.filter(c=>c.fach===filter.fach);
+  if(filter.fach) all=all.filter(c=>fachLabel(c)===filter.fach);
+  const counts=Object.fromEntries(STATUS.map(s=>[s.k,all.filter(c=>stKey(c.status)===s.k).length]));
+  if(filter.status) all=all.filter(c=>stKey(c.status)===filter.status);
+  const order=Object.fromEntries(STATUS.map((s,i)=>[s.k,i]));
+  all.sort((a,b)=>order[stKey(a.status)]-order[stKey(b.status)]||(a.termin||'9').localeCompare(b.termin||'9')||(a.name||'').localeCompare(b.name||'','de'));
+  const fachs=[...new Set(cands().map(fachLabel).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'de'));
   const ps=`<select id="fperson"><option value="">Alle Personen im Team</option>${team().map(p=>`<option value="${p.id}" ${filter.person===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select>`;
-  const ff=`<select id="ffach"><option value="">Alle Fächer</option>${FACH_GROUPS.map(([g,a])=>`<optgroup label="${g}">${a.map(([k,l])=>`<option value="${k}" ${filter.fach===k?'selected':''}>${l}</option>`).join('')}</optgroup>`).join('')}</select>`;
-  const cols=STATUS.map((s,si)=>{
-    const list=all.filter(c=>stKey(c.status)===s.k);
-    return `<div class="col" data-col="${s.k}"><h3>${s.l}<span>${list.length}</span></h3>${list.map(c=>cardHTML(c,si)).join('')||'<div class="empty">–</div>'}</div>`;
-  }).join('');
-  return `<div class="tools">${ps}${ff}<span class="sp"></span><button class="btn" id="add">+ Person erfassen</button></div><div class="board">${cols}</div>`;
-}
-function cardHTML(c,si){
-  const last=(c.log||[]).slice(-1)[0];
-  return `<div class="card" draggable="true" data-id="${c.id}" data-open="${c.id}" style="--c:${(FACH[c.fach]||FACH.and).c}">
-    <div class="n">${esc(c.name)}</div>
-    <div class="i">${esc(c.institution||'')}</div>
-    ${c.thema?`<div class="th">${esc(c.thema)}</div>`:''}
-    <div class="kv">
-      <span>${fachTag(c.fach)} ${pollTag(c)}</span>
-      <span>Angefragt von <b>${esc(tname(c.anfrage))||'–'}</b></span>
-      <span>Koordination Gast: <b>${esc(tname(c.koord))||'–'}</b></span>
-      <span>Essen/Unterkunft: <b>${ORGA[c.orga||'offen']}</b>${c.hotel?' · Übernachtung':''}</span>
-      <span>Termin: <b>${c.termin?fmt(c.termin,{weekday:'short',day:'numeric',month:'short'}):'–'}</b></span>
-    </div>
-    ${last?`<div class="last">${fmt(last.at.slice(0,10))} · ${esc(last.text)}</div>`:''}
-    <div class="mv"><button data-mv="${c.id}" data-dir="-1" ${si===0?'style="visibility:hidden"':''} aria-label="Status zurück">←</button><button data-mv="${c.id}" data-dir="1" ${si===STATUS.length-1?'style="visibility:hidden"':''} aria-label="Status weiter">→</button></div>
-  </div>`;
+  const ff=`<select id="ffach"><option value="">Alle Fächer</option>${fachs.map(f=>`<option ${filter.fach===f?'selected':''}>${esc(f)}</option>`).join('')}</select>`;
+  const st=`<button class="filt ${!filter.status?'on':''}" data-fs="">Alle</button>`+STATUS.map(s=>`<button class="filt ${filter.status===s.k?'on':''}" data-fs="${s.k}">${s.l} ${counts[s.k]}</button>`).join('');
+  const rows=all.map(c=>{const last=(c.log||[]).slice(-1)[0];return `<tr data-open="${c.id}">
+    <td><span class="fbar" style="background:${fachColor(c)}"></span><b>${esc(c.name)}</b><div class="muted">${esc(c.institution||'')}</div></td>
+    <td>${esc(fachLabel(c))||'–'}${c.thema?`<div class="muted">${esc(c.thema)}</div>`:''}</td>
+    <td><select data-st="${c.id}" class="st s-${stKey(c.status)}">${STATUS.map(s=>`<option value="${s.k}" ${stKey(c.status)===s.k?'selected':''}>${s.l}</option>`).join('')}</select></td>
+    <td>${c.termin?fmt(c.termin,{weekday:'short',day:'numeric',month:'short'}):'–'}${c.token?`<div>${pollTag(c)}</div>`:''}</td>
+    <td>${esc(tname(c.anfrage))||'–'}</td>
+    <td>${esc(tname(c.koord))||'–'}</td>
+    <td>${esc(orgaLabel(c.orga))}${c.hotel?'<div class="muted">mit Übernachtung</div>':''}</td>
+    <td class="muted">${last?`${fmt(last.at.slice(0,10))} · ${esc(last.text)}`:'–'}</td></tr>`;}).join('');
+  return `<div class="tools">${ps}${ff}<span class="sp"></span><button class="btn" id="add">+ Person erfassen</button></div>
+    <div class="tools">${st}</div>
+    <div class="tblwrap"><table class="tbl"><thead><tr><th>Name / Institution</th><th>Fach / Thema</th><th>Status</th><th>Termin</th><th>Angefragt von</th><th>Koordination Gast</th><th>Essen / Unterkunft</th><th>Letzte Kommunikation</th></tr></thead>
+    <tbody>${rows||'<tr><td colspan="8" class="muted" style="padding:18px 10px">Noch keine Einträge.</td></tr>'}</tbody></table></div>`;
 }
 
 function settingsHTML(){
@@ -530,6 +542,8 @@ function bind(){
   document.querySelectorAll('[data-assign]').forEach(s=>s.onchange=()=>{const c=state.candidates[s.value];if(!c)return;store.saveCandidate(stamp({...c,termin:s.dataset.assign}));});
   document.querySelectorAll('[data-note]').forEach(i=>i.onchange=()=>store.saveSlot(i.dataset.note,{note:i.value,updatedBy:me}));
   document.querySelectorAll('[data-mv]').forEach(b=>b.onclick=e=>{e.stopPropagation();const c=state.candidates[b.dataset.mv];const i=STATUS.findIndex(s=>s.k===stKey(c.status))+(+b.dataset.dir);if(i<0||i>=STATUS.length)return;store.saveCandidate(stamp({...c,status:STATUS[i].k}));});
+  document.querySelectorAll('[data-fs]').forEach(b=>b.onclick=()=>{filter.status=b.dataset.fs;render();});
+  document.querySelectorAll('[data-st]').forEach(sl=>{sl.onclick=e=>e.stopPropagation();sl.onchange=()=>{const c=state.candidates[sl.dataset.st];store.saveCandidate(stamp({...c,status:sl.value}));};});
   const fp=$('#fperson'); if(fp) fp.onchange=()=>{filter.person=fp.value;render();};
   const ffs=$('#ffach'); if(ffs) ffs.onchange=()=>{filter.fach=ffs.value;render();};
   document.querySelectorAll('[data-slot]').forEach(b=>b.onclick=()=>openSlot(b.dataset.slot));
@@ -556,7 +570,7 @@ $('#nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;view=b.dat
 
 /* ---------- Dialog Person ---------- */
 function openCand(id){
-  const c=id?{...state.candidates[id]}:{id:uid(),name:'',institution:'',fach:'ag',thema:'',anfrage:'',koord:'',orga:'offen',hotel:false,wunsch:[],status:'idee',termin:'',log:[],kontakt:''};
+  const c=id?{...state.candidates[id]}:{id:uid(),name:'',institution:'',fach:'',fachText:'',thema:'',anfrage:'',koord:'',orga:'offen',hotel:false,wunsch:[],status:'idee',termin:'',log:[],kontakt:''};
   c.wunsch=[...(c.wunsch||[])]; c.log=[...(c.log||[])];
   let offer=null;
   const sel=(opts,v)=>opts.map(([k,l])=>`<option value="${k}" ${String(v)===String(k)?'selected':''}>${esc(l)}</option>`).join('');
@@ -583,7 +597,7 @@ function openCand(id){
       <div class="grid">
         <div><label>Name</label><input type="text" id="f-name" value="${esc(c.name)}" placeholder="Prof. Dr. …"></div>
         <div><label>Institution / Ort</label><input type="text" id="f-inst" value="${esc(c.institution)}"></div>
-        <div><label>Fach</label><select id="f-fach">${fachOpts(c.fach)}</select></div>
+        <div><label>Fach (frei wählbar)</label><input type="text" id="f-fach" list="fachlist" value="${esc(fachLabel(c))}" placeholder="z. B. Alte Geschichte, Klassische Archäologie …"><datalist id="fachlist">${Object.values(FACH).filter(f=>f.l!=='Andere').map(f=>`<option value="${esc(f.l)}">`).join('')}</datalist></div>
         <div><label>Status</label><select id="f-status">${sel(STATUS.map(s=>[s.k,s.l]),stKey(c.status))}</select></div>
         <div class="full"><label>Thema / Arbeitstitel</label><input type="text" id="f-thema" value="${esc(c.thema)}"></div>
         <div><label>Kontakt (E-Mail)</label><input type="text" id="f-kontakt" value="${esc(c.kontakt||'')}"></div>
@@ -593,7 +607,7 @@ function openCand(id){
       <div class="grid">
         <div><label>Angefragt von</label><select id="f-anfrage">${sel(teamOpts,c.anfrage)}</select></div>
         <div><label>Koordination Gast</label><select id="f-koord">${sel(teamOpts,c.koord)}</select></div>
-        <div><label>Essen / Unterkunft über</label><select id="f-orga">${sel(Object.entries(ORGA),c.orga)}</select></div>
+        <div><label>Essen / Unterkunft über</label><select id="f-orga">${orgaOpts(c.orga)}</select></div>
         <div><label>&nbsp;</label><div class="checks"><label class="${c.hotel?'on':''}"><input type="checkbox" id="f-hotel" ${c.hotel?'checked':''}>Übernachtung nötig</label></div></div>
       </div>
       <h4>Terminumfrage</h4>
@@ -607,7 +621,7 @@ function openCand(id){
         <div>${id?`<button class="btn danger" id="f-del">Löschen</button>`:''}</div>
         <div><button class="btn ghost" id="f-cancel">Abbrechen</button> <button class="btn" id="f-save">Speichern</button></div>
       </div></div></div>`;
-    const read=()=>{c.name=$('#f-name').value.trim();c.institution=$('#f-inst').value.trim();c.fach=$('#f-fach').value;c.status=$('#f-status').value;c.thema=$('#f-thema').value.trim();c.anfrage=$('#f-anfrage').value;c.koord=$('#f-koord').value;c.orga=$('#f-orga').value;c.kontakt=$('#f-kontakt').value.trim();c.termin=$('#f-termin').value;c.hotel=$('#f-hotel').checked;};
+    const read=()=>{c.name=$('#f-name').value.trim();c.institution=$('#f-inst').value.trim();c.fachText=$('#f-fach').value.trim();c.status=$('#f-status').value;c.thema=$('#f-thema').value.trim();c.anfrage=$('#f-anfrage').value;c.koord=$('#f-koord').value;c.orga=$('#f-orga').value;c.kontakt=$('#f-kontakt').value.trim();c.termin=$('#f-termin').value;c.hotel=$('#f-hotel').checked;};
     document.querySelectorAll('[data-w]').forEach(w=>w.onchange=()=>{read();c.wunsch=w.checked?[...c.wunsch,w.dataset.w]:c.wunsch.filter(x=>x!==w.dataset.w);draw();});
     document.querySelectorAll('[data-of]').forEach(w=>w.onchange=()=>{read();offer=w.checked?[...offer,w.dataset.of]:offer.filter(x=>x!==w.dataset.of);draw();});
     const mk=$('#f-mkpoll'); if(mk) mk.onclick=async()=>{
@@ -657,8 +671,8 @@ function computePlan(statuses){
   cand.forEach(c=>tryAssign(c.id,new Set()));
   // Feinschliff: Randtermine meiden, gleiches Fach nicht direkt hintereinander
   const order=ACTIVE.map(x=>x.d);
-  const fachOf=id=>state.candidates[id].fach;
-  const cost=m=>{const at={};fixed.forEach(c=>at[c.termin]=c.fach);Object.entries(m).forEach(([d,id])=>at[d]=fachOf(id));
+  const fachOf=id=>fachLabel(state.candidates[id]).toLowerCase();
+  const cost=m=>{const at={};fixed.forEach(c=>at[c.termin]=fachLabel(c).toLowerCase());Object.entries(m).forEach(([d,id])=>at[d]=fachOf(id));
     let s=0;Object.keys(m).forEach(d=>{if(HINT[d])s+=1;});
     for(let i=1;i<order.length;i++){if(at[order[i]]&&at[order[i]]===at[order[i-1]])s+=2;}return s;};
   let improved=true,guard=0;
@@ -682,7 +696,7 @@ function autoPlan(){
   const ALL=['zugesagt','angefragt','haengig'];let statuses=ALL;
   const draw=()=>{
     const {match,noAvail,unplaced}=computePlan(statuses);
-    const rows=ACTIVE.filter(x=>match[x.d]).map(x=>{const c=state.candidates[match[x.d]];return `<tr><td><input type="checkbox" data-take="${x.d}" checked></td><td><b>${fmt(x.d,{weekday:'short',day:'numeric',month:'long'})}</b>${x.hint?`<br><span class="hint">${x.hint}</span>`:''}</td><td>${esc(c.name)}<br><span class="muted">${esc(c.institution||'')}</span></td><td>${fachTag(c.fach)} ${statusPill(c.status)}</td></tr>`;}).join('');
+    const rows=ACTIVE.filter(x=>match[x.d]).map(x=>{const c=state.candidates[match[x.d]];return `<tr><td><input type="checkbox" data-take="${x.d}" checked></td><td><b>${fmt(x.d,{weekday:'short',day:'numeric',month:'long'})}</b>${x.hint?`<br><span class="hint">${x.hint}</span>`:''}</td><td>${esc(c.name)}<br><span class="muted">${esc(c.institution||'')}</span></td><td>${fachTag(c)} ${statusPill(c.status)}</td></tr>`;}).join('');
     $('#modal').innerHTML=`<div class="modal" id="ov"><div class="dlg" role="dialog" aria-modal="true">
       <h2>Vorschlag für die Einteilung</h2>
       <p class="muted" style="margin-top:-8px">Bereits fixierte Termine bleiben unverändert. Verteilt werden nur Personen ohne Termin, und nur auf Daten, die sie in der Umfrage oder als Wunschtermin angegeben haben. Daten, an denen die anfragende oder die koordinierende Person abwesend ist, fallen weg. Randtermine werden möglichst gemieden, ebenso dasselbe Fach an zwei Donnerstagen hintereinander.</p>
@@ -746,7 +760,7 @@ async function renderGuest(){
 /* ---------- Export ---------- */
 function exportCSV(){
   const head=['Name','Institution','Fach','Thema','Status','Termin','Angefragt von','Koordination Gast','Essen/Unterkunft','Übernachtung','Verfügbar','Umfrage','Kontakt','Letzte Kommunikation'];
-  const rows=cands().map(c=>{const l=(c.log||[]).slice(-1)[0];const r=resp(c);return [c.name,c.institution,(FACH[c.fach]||FACH.and).l,c.thema,(STATUS.find(s=>s.k===c.status)||STATUS[0]).l,c.termin?fmt(c.termin,{day:'2-digit',month:'2-digit',year:'numeric'}):'',tname(c.anfrage),tname(c.koord),ORGA[c.orga||'offen'],c.hotel?'ja':'nein',avail(c).map(d=>fmt(d)).join(', '),c.token?(r&&r.answeredAt?'beantwortet':'offen'):'',c.kontakt||'',l?l.text:''];});
+  const rows=cands().map(c=>{const l=(c.log||[]).slice(-1)[0];const r=resp(c);return [c.name,c.institution,fachLabel(c),c.thema,(STATUS.find(s=>s.k===c.status)||STATUS[0]).l,c.termin?fmt(c.termin,{day:'2-digit',month:'2-digit',year:'numeric'}):'',tname(c.anfrage),tname(c.koord),orgaLabel(c.orga),c.hotel?'ja':'nein',avail(c).map(d=>fmt(d)).join(', '),c.token?(r&&r.answeredAt?'beantwortet':'offen'):'',c.kontakt||'',l?l.text:''];});
   const csv='﻿'+[head,...rows].map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(';')).join('\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='Kolloquium_FS2027_Kandidaturen.csv';a.click();
 }
