@@ -47,7 +47,7 @@ nav button.on{color:var(--ink);border-bottom-color:var(--red)}
 .tile .sp2 .t{color:var(--muted);font-size:12px}
 .tile .fr{font-size:13px;color:var(--muted)}
 .tile .mini{font-size:11.5px;color:var(--muted);line-height:1.35;overflow-wrap:anywhere}
-.tile .abs{font-size:11.5px;color:#9a1c1c;line-height:1.35}
+.tile .abs{font-size:11.5px;color:#a8620a;line-height:1.35}
 .tile .nt{font-size:11.5px;color:var(--ink);font-style:italic;line-height:1.35;overflow-wrap:anywhere}
 .monthlbl{grid-column:1/-1;font-size:12px;text-transform:uppercase;letter-spacing:1.4px;color:var(--red);font-weight:600;margin:8px 0 -2px}
 .monthlbl:first-child{margin-top:0}
@@ -136,14 +136,14 @@ nav button.on{color:var(--ink);border-bottom-color:var(--red)}
 .tile.drop .dr{cursor:grab;--c:#999}
 .tile.over{outline:2px dashed var(--ink);outline-offset:-3px}
 .tile.t-ok{background:#eef7f1;border-color:#9fd1b1}
-.tile.t-abs{background:#fbeeee;border-color:#e3b3b3}
-.tile.t-no{opacity:.55}
+.tile.t-abs{background:#fdf1e2;border-color:#e8b46a}
+.tile.t-no{background:transparent;border-style:dashed;opacity:.5;cursor:not-allowed}
 .tile .more{margin-top:auto;align-self:flex-start;border:0;background:none;padding:0;font-size:12px;color:var(--muted);text-decoration:underline;cursor:pointer}
 .tile.ro{cursor:default}
 .tile.ro .sp2{cursor:pointer}
 .pickbar{background:var(--ink);color:#fff;padding:9px 14px;margin-bottom:12px;font-size:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .pickbar .btn.ghost{background:transparent;color:#fff;border-color:#666}
-.lg{white-space:nowrap}.lg i{display:inline-block;width:10px;height:10px;margin:0 4px 0 6px;vertical-align:-1px}.lg i.g{background:#cfe9d8}.lg i.r{background:#f2cccc}
+.lg{white-space:nowrap}.lg i{display:inline-block;width:10px;height:10px;margin:0 4px 0 6px;vertical-align:-1px}.lg i.g{background:#cfe9d8}.lg i.r{background:#f2cccc}.lg i.o{background:#f6d6a8}
 /* Abwesenheiten */
 .abst{border-collapse:collapse;width:100%;min-width:760px;font-size:14px}
 .abst thead th{font-size:12px;font-weight:600;color:var(--muted);padding:10px 4px;border-bottom:2px solid var(--ink);text-align:center;white-space:nowrap}
@@ -163,7 +163,7 @@ nav button.on{color:var(--ink);border-bottom-color:var(--red)}
 .dhead select.st{width:auto;padding:6px 10px;font-weight:600;border-radius:20px;border:0}
 .dchips label{display:flex;flex-direction:column;align-items:flex-start;min-width:74px;line-height:1.25}
 .dchips label small{font-size:10.5px;opacity:.75}
-.dchips label small.r{color:#c0392b;opacity:1}
+.dchips label small.r{color:#a8620a;opacity:1}
 .dchips label.on small.r{color:#ffb3a8}
 .checks label.on.yes{background:var(--ok);border-color:var(--ok);color:#fff}
 .btn[disabled]{opacity:.4;cursor:default}
@@ -178,6 +178,11 @@ nav button.on{color:var(--ink);border-bottom-color:var(--red)}
 .step .sl{font-weight:600;font-size:15px;margin-top:4px}
 .step .sh{font-size:12.5px;color:var(--muted);margin:2px 0 8px}
 .dchips input[type=radio]{display:none}
+/* Externe Termine */
+.tile .ext{background:#eef1f7;border-left:4px solid #2F5E8C;padding:5px 8px;font-size:12px;line-height:1.35}
+.tile .ext span{color:var(--muted)}
+.tile.cancel{background:transparent;border-style:dashed}
+.tile.cancel .td b{color:var(--muted)}
 /* Tabelle Kandidat:innen */
 .tblwrap{overflow-x:auto;background:#fff;border:1px solid var(--line);margin-bottom:40px}
 .tbl{width:100%;border-collapse:collapse;font-size:15px;min-width:560px}
@@ -483,7 +488,17 @@ function absenceHTML(){
     <div class="tblwrap"><table class="abst"><thead><tr><th></th>${ACTIVE.map(x=>`<th>${fmt(x.d,{day:'numeric',month:'numeric'})}${x.hint?'<i title="'+esc(x.hint)+'">*</i>':''}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>
     <p class="muted" style="margin:-28px 0 40px">* ${DATES.filter(x=>x.hint).map(x=>fmt(x.d,{day:'numeric',month:'numeric'})+': '+x.hint).join(' · ')}</p>`;
 }
+/* Externe Termine */
+const EXT_ART={exkursion:'Exkursion',tagung:'Tagung / Workshop',vortrag:'Vortrag extern',andere:'Anderer Anlass'};
+const extOf=d=>(state.slots[d]||{}).extern||null;
+const cancelled=d=>{const e=extOf(d);return !!(e&&e.ausfall);};
+const weekDays=d=>{const t=new Date(d+'T12:00');return [-3,-2,-1,0,1,2,3].map(o=>{const x=new Date(t);x.setDate(t.getDate()+o);return x.toISOString().slice(0,10);});};
+const readExt=()=>({art:$('#x-art').value,datum:$('#x-datum').value,titel:$('#x-titel').value.trim(),ort:$('#x-ort').value.trim(),ausfall:$('#x-ausfall').checked});
 /* Planung: Werkbank */
+const LEAD=['fcu','sr','rs'];
+const leadAway=d=>team().some(t=>LEAD.includes(t.id)&&(t.abwesend||[]).includes(d));
+const canPlace=(c,d)=>!!c&&avail(c).includes(d)&&!cancelled(d);
+const slotCls=(c,d)=>!canPlace(c,d)?'t-no':leadAway(d)?'t-abs':'t-ok';
 let picked=null;
 function planungHTML(){
   const all=cands().filter(c=>c.status!=='abgesagt');
@@ -493,9 +508,9 @@ function planungHTML(){
   const chip=c=>{const n=avail(c).length;const r=resp(c);
     const info=c.token&&!(r&&r.answeredAt)?'Umfrage offen':n?`${n} Termin${n>1?'e':''} möglich`:'Verfügbarkeit offen';
     return `<div class="chip ${picked===c.id?'sel':''}" draggable="true" data-chip="${c.id}" style="--c:${ST_COL[stKey(c.status)]}"><b>${esc(c.name)}</b><span>${STATUS.find(s=>s.k===stKey(c.status)).l} · ${info}</span></div>`;};
-  const cls=d=>{if(!pc)return '';const a=avail(pc).includes(d);const away=[pc.anfrage,pc.koord].some(id=>{const p=team().find(t=>t.id===id);return p&&(p.abwesend||[]).includes(d);});
-    return away?'t-abs':a?'t-ok':'t-no';};
-  return `<div class="ptools"><p>Gäste aus der linken Spalte auf einen Donnerstag ziehen oder antippen und dann das Datum wählen. <span class="lg"><i class="g"></i>möglich</span> <span class="lg"><i class="r"></i>zuständige Person abwesend</span>. Eingeteilte Gäste lassen sich verschieben oder zurück in die Spalte ziehen.</p>
+  const cls=d=>{if(!pc)return '';return slotCls(pc,d);};
+
+  return `<div class="ptools"><p>Gäste aus der linken Spalte auf einen Donnerstag ziehen oder antippen und dann das Datum wählen. Beim Ziehen zeigen die Farben: <span class="lg"><i class="g"></i>passt</span> <span class="lg"><i class="o"></i>passt, aber jemand aus der Leitung (Carlà-Uhink, Ruprecht, Schwitter) ist abwesend</span>. Andere Daten sind gesperrt. Eingeteilte Gäste lassen sich verschieben oder zurück in die Spalte ziehen.</p>
     <span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" id="plist">Programm herunterladen</button><button class="btn dark" id="auto">Automatisch einteilen${pool.filter(c=>['zugesagt','angefragt','haengig'].includes(c.status)).length?` (${pool.filter(c=>['zugesagt','angefragt','haengig'].includes(c.status)).length})`:''}</button></span></div>
     ${pc?`<div class="pickbar">«${esc(pc.name)}» ausgewählt · Datum anklicken <button class="btn ghost sm" id="pk-info">Details</button> <button class="btn ghost sm" id="pk-x">Abbrechen</button></div>`:''}
     <div class="plan2">
@@ -506,28 +521,30 @@ function planungHTML(){
         const wish=pool.filter(c=>avail(c).includes(x.d));
         const abs=absentOn(x.d);
         const note=(state.slots[x.d]||{}).note||'';
-        return `<div class="tile drop ${cls(x.d)}" data-drop="${x.d}">${tileHead(x)}
+        const ex=extOf(x.d), off=cancelled(x.d);
+        return `<div class="tile drop ${off?'cancel':cls(x.d)}" data-drop="${x.d}">${tileHead(x)}
+          ${ex?`<div class="ext"><b>${esc(EXT_ART[ex.art]||'Externer Termin')}</b>${ex.titel?': '+esc(ex.titel):''}<br><span>${ex.datum&&ex.datum!==x.d?fmt(ex.datum,{weekday:'short',day:'numeric',month:'short'}):'am Donnerstag'}${ex.ort?' · '+esc(ex.ort):''}</span>${off?'<br><b>Kolloquium entfällt</b>':''}</div>`:''}
           ${x.hint?`<div class="hint">${x.hint}</div>`:''}
           ${here.map(c=>`<div class="sp2 dr" draggable="true" data-chip="${c.id}" style="--c:${ST_COL[stKey(c.status)]}"><div class="n">${esc(c.name)}</div><div class="t">${STATUS.find(s=>s.k===stKey(c.status)).l}</div></div>`).join('')}
-          ${wish.length?`<div class="mini">Möglich: ${wish.map(c=>esc(c.name)).join(', ')}</div>`:''}
+          ${wish.length&&!off?`<div class="mini">Möglich: ${wish.map(c=>esc(c.name)).join(', ')}</div>`:''}
           ${abs.length?`<div class="abs">Abwesend: ${abs.map(p=>esc(p.name)).join(', ')}</div>`:''}
           ${note?`<div class="nt">${esc(note)}</div>`:''}
-          <button class="more" data-slot="${x.d}">Details / Notiz</button></div>`;
+          <button class="more" data-slot="${x.d}">Notiz / externer Termin</button></div>`;
       }).join('')+`</div></div>`;
 }
 function bindPlan(){
   const assign=(id,d)=>{const c=state.candidates[id];if(!c)return;picked=null;if((c.termin||'')===(d||''))return render();store.saveCandidate(stamp({...c,termin:d||''}));render();};
   let dragId=null;
   document.querySelectorAll('[data-chip]').forEach(ch=>{
-    ch.addEventListener('dragstart',e=>{dragId=ch.dataset.chip;e.dataTransfer.setData('text/plain',dragId);picked=dragId;setTimeout(()=>{const pc=state.candidates[dragId];document.querySelectorAll('[data-drop]').forEach(t=>{t.classList.remove('t-ok','t-no','t-abs');const d=t.dataset.drop;const away=[pc.anfrage,pc.koord].some(id=>{const p=team().find(x=>x.id===id);return p&&(p.abwesend||[]).includes(d);});t.classList.add(away?'t-abs':avail(pc).includes(d)?'t-ok':'t-no');});},0);});
+    ch.addEventListener('dragstart',e=>{dragId=ch.dataset.chip;e.dataTransfer.setData('text/plain',dragId);picked=dragId;setTimeout(()=>{const pc=state.candidates[dragId];document.querySelectorAll('[data-drop]').forEach(t=>{t.classList.remove('t-ok','t-no','t-abs');t.classList.add(slotCls(pc,t.dataset.drop));});},0);});
     ch.addEventListener('dragend',()=>{dragId=null;picked=null;document.querySelectorAll('[data-drop]').forEach(t=>t.classList.remove('t-ok','t-no','t-abs','over'));});
     ch.addEventListener('click',e=>{e.stopPropagation();picked=picked===ch.dataset.chip?null:ch.dataset.chip;render();});
   });
   document.querySelectorAll('[data-drop]').forEach(t=>{
-    t.addEventListener('dragover',e=>{e.preventDefault();t.classList.add('over');});
+    t.addEventListener('dragover',e=>{const c=dragId&&state.candidates[dragId];if(c&&!canPlace(c,t.dataset.drop))return;e.preventDefault();t.classList.add('over');});
     t.addEventListener('dragleave',()=>t.classList.remove('over'));
-    t.addEventListener('drop',e=>{e.preventDefault();const id=e.dataTransfer.getData('text/plain');assign(id,t.dataset.drop);});
-    t.addEventListener('click',e=>{if(e.target.closest('[data-slot]')||e.target.closest('[data-chip]'))return;if(picked)assign(picked,t.dataset.drop);});
+    t.addEventListener('drop',e=>{e.preventDefault();t.classList.remove('over');const id=e.dataTransfer.getData('text/plain');const c=state.candidates[id];if(c&&canPlace(c,t.dataset.drop))assign(id,t.dataset.drop);});
+    t.addEventListener('click',e=>{if(e.target.closest('[data-slot]')||e.target.closest('[data-chip]'))return;if(picked&&canPlace(state.candidates[picked],t.dataset.drop))assign(picked,t.dataset.drop);});
   });
   const pool=document.querySelector('[data-pool]');
   if(pool){pool.addEventListener('dragover',e=>{e.preventDefault();pool.classList.add('over');});
@@ -540,19 +557,27 @@ function bindPlan(){
   const pl=$('#plist'); if(pl) pl.onclick=openProgramList;
 }
 function programRows(){return cands().filter(c=>c.termin&&c.status!=='abgesagt').sort((a,b)=>a.termin.localeCompare(b.termin));}
+function programEntries(){
+  const e=programRows().map(c=>({d:c.termin,kind:'talk',c}));
+  ACTIVE.forEach(x=>{const ex=extOf(x.d);if(ex)e.push({d:ex.datum||x.d,kind:'ext',ex,week:x.d});});
+  return e.sort((a,b)=>a.d.localeCompare(b.d)||(a.kind==='ext'?1:-1));
+}
 function openProgramList(){
-  const rows=programRows();
+  const rows=programEntries();
+  const line=r=>r.kind==='talk'?{t:fullName(r.c)+(r.c.institution?` (${r.c.institution})`:''),s:r.c.thema||'',st:STATUS.find(s=>s.k===stKey(r.c.status)).l}
+    :{t:(EXT_ART[r.ex.art]||'Externer Termin')+(r.ex.titel?': '+r.ex.titel:''),s:[r.ex.ort,r.ex.ausfall?'Kolloquium entfällt in dieser Woche':''].filter(Boolean).join(' · '),st:''};
+  const dl=d=>fmt(d,{weekday:'short',day:'numeric',month:'long'});
   $('#modal').innerHTML=`<div class="modal" id="ov"><div class="dlg" role="dialog" aria-modal="true">
     <h2>Programm FS 2027</h2>
-    <table class="plan">${rows.map(c=>`<tr><td style="width:auto;white-space:nowrap"><b>${fmt(c.termin,{day:'2-digit',month:'2-digit',year:'numeric'})}</b></td><td><b>${esc(fullName(c))}</b>${c.institution?` (${esc(c.institution)})`:''}${c.thema?`<br>${esc(c.thema)}`:''}</td><td>${statusPill(c.status)}</td></tr>`).join('')||'<tr><td>Noch keine Termine eingeteilt.</td></tr>'}</table>
+    <table class="plan">${rows.map(r=>{const l=line(r);return `<tr><td style="width:auto;white-space:nowrap"><b>${dl(r.d)}</b></td><td>${r.kind==='ext'?'<i>':'<b>'}${esc(l.t)}${r.kind==='ext'?'</i>':'</b>'}${l.s?`<br><span class="muted">${esc(l.s)}</span>`:''}</td><td>${r.kind==='talk'?statusPill(r.c.status):''}</td></tr>`;}).join('')||'<tr><td>Noch keine Termine eingeteilt.</td></tr>'}</table>
     <div class="actions"><button class="btn ghost" id="pl-x">Schliessen</button><div><button class="btn ghost" id="pl-csv">Als Excel (CSV)</button> <button class="btn" id="pl-print">Drucken / PDF</button></div></div>
   </div></div>`;
   $('#pl-x').onclick=close; $('#ov').onclick=e=>{if(e.target.id==='ov')close();};
-  $('#pl-csv').onclick=()=>{const head=['Datum','Name','Institution','Thema','Fach','Status'];
-    const csv='﻿'+[head,...rows.map(c=>[fmt(c.termin,{day:'2-digit',month:'2-digit',year:'numeric'}),fullName(c),c.institution,c.thema,fachLabel(c),STATUS.find(s=>s.k===stKey(c.status)).l])].map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(';')).join('\n');
+  $('#pl-csv').onclick=()=>{const head=['Datum','Programmpunkt','Details','Status'];
+    const csv='﻿'+[head,...rows.map(r=>{const l=line(r);return [fmt(r.d,{day:'2-digit',month:'2-digit',year:'numeric'}),l.t,l.s,l.st];})].map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(';')).join('\n');
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='Programm_Kolloquium_FS2027.csv';a.click();};
   $('#pl-print').onclick=()=>{const w=window.open('','_blank');if(!w)return;
-    w.document.write(`<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Programm Althistorisches Kolloquium FS 2027</title><style>body{font-family:Frutiger,'Source Sans 3',Arial,sans-serif;margin:40px;color:#1a1a1a}h1{color:#E3001B;font-size:24px;margin:0}p.s{color:#E3001B;margin:4px 0 24px}table{width:100%;border-collapse:collapse}td{padding:10px 8px;border-top:1px solid #1a1a1a;vertical-align:top;font-size:14px}td:first-child{width:110px;font-weight:600}</style></head><body><h1>Althistorisches Kolloquium FS 2027</h1><p class="s">Donnerstags, 16.15–18.00 Uhr · Universität Bern</p><table>${rows.map(c=>`<tr><td>${fmt(c.termin,{day:'numeric',month:'long'})}</td><td><b>${esc(fullName(c))}</b>${c.institution?` (${esc(c.institution)})`:''}${c.thema?`<br>${esc(c.thema)}`:''}</td></tr>`).join('')}</table><script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close();};
+    w.document.write(`<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Programm Althistorisches Kolloquium FS 2027</title><style>body{font-family:Frutiger,'Source Sans 3',Arial,sans-serif;margin:40px;color:#1a1a1a}h1{color:#E3001B;font-size:24px;margin:0}p.s{color:#E3001B;margin:4px 0 24px}table{width:100%;border-collapse:collapse}td{padding:10px 8px;border-top:1px solid #1a1a1a;vertical-align:top;font-size:14px}td:first-child{width:130px;font-weight:600}.x{font-style:italic}</style></head><body><h1>Althistorisches Kolloquium FS 2027</h1><p class="s">Donnerstags, 16.15–18.00 Uhr · Universität Bern</p><table>${rows.map(r=>{const l=line(r);return `<tr><td>${fmt(r.d,{weekday:'short',day:'numeric',month:'long'})}</td><td class="${r.kind==='ext'?'x':''}"><b>${esc(l.t)}</b>${l.s?`<br>${esc(l.s)}`:''}</td></tr>`;}).join('')}</table><script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close();};
 }
 function absentOn(d){return team().filter(p=>(p.abwesend||[]).includes(d)&&p.name);}
 
@@ -563,9 +588,10 @@ function openSlot(d){
     const all=cands().filter(c=>c.status!=='abgesagt');
     const here=all.filter(c=>c.termin===d);
     const poss=all.filter(c=>!c.termin&&avail(c).includes(d));
-    const others=all.filter(c=>c.termin!==d&&!poss.includes(c));
+    const others=[];
     const abs=absentOn(d);
     const ne=$('#s-note');const note=ne?ne.value:((state.slots[d]||{}).note||'');
+    const ex=$('#x-art')?readExt():{...(extOf(d)||{})};
     $('#modal').innerHTML=`<div class="modal" id="ov"><div class="dlg" role="dialog" aria-modal="true">
       <h2>${fmt(d,{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</h2>
       ${x.hint?`<p class="hint" style="margin-top:-8px">${x.hint}</p>`:''}
@@ -577,8 +603,18 @@ function openSlot(d){
       <h4>Abwesend im Team</h4>
       <p style="margin:0" class="${abs.length?'':'muted'}">${abs.length?abs.map(p=>esc(p.name)).join(', '):'Niemand eingetragen'}</p>
       <h4>Notiz</h4>
-      <textarea id="s-note" placeholder="z. B. Doppelsitzung, anderer Raum, Apéro">${esc(note)}</textarea>
-      <div class="actions"><span></span><div><button class="btn ghost" id="s-close">Schliessen</button> <button class="btn" id="s-save">Notiz speichern</button></div></div>
+      <textarea id="s-note" placeholder="z. B. Beginn erst 17.15 Uhr, Nachtessen im Anschluss, anderer Raum">${esc(note)}</textarea>
+      <h4>Externer Termin in dieser Woche</h4>
+      <p class="muted" style="margin:-2px 0 10px;font-size:12.5px">Für Exkursionen, Tagungen oder Vorträge ausserhalb des Kolloquiums, die ins Programm aufgenommen werden. Der Anlass kann auch an einem anderen Tag dieser Woche stattfinden.</p>
+      <div class="grid">
+        <div><label>Art</label><select id="x-art">${Object.entries({'':'kein externer Termin',...EXT_ART}).map(([k,l])=>`<option value="${k}" ${(ex.art||'')===k?'selected':''}>${l}</option>`).join('')}</select></div>
+        <div><label>Datum</label><select id="x-datum">${weekDays(d).map(w=>`<option value="${w}" ${(ex.datum||d)===w?'selected':''}>${fmt(w,{weekday:'long',day:'numeric',month:'long'})}</option>`).join('')}</select></div>
+        <div><label>Titel</label><input type="text" id="x-titel" value="${esc(ex.titel||'')}" placeholder="z. B. Exkursion Antikenmuseum Basel"></div>
+        <div><label>Ort</label><input type="text" id="x-ort" value="${esc(ex.ort||'')}"></div>
+        <div class="full"><div class="checks"><label class="${ex.ausfall?'on':''}"><input type="checkbox" id="x-ausfall" ${ex.ausfall?'checked':''}>Kolloquium entfällt in dieser Woche</label></div>
+          ${ex.ausfall&&here.length?`<p style="color:#a8620a;font-size:13px;margin:6px 0 0">Achtung: An diesem Donnerstag ist bereits ${here.map(c=>esc(c.name)).join(', ')} eingeteilt.</p>`:''}</div>
+      </div>
+      <div class="actions"><span></span><div><button class="btn ghost" id="s-close">Schliessen</button> <button class="btn" id="s-save">Speichern</button></div></div>
     </div></div>`;
     const put=id=>{const c=state.candidates[id];store.saveCandidate(stamp({...c,termin:d}));};
     document.querySelectorAll('[data-put]').forEach(b=>b.onclick=()=>put(b.dataset.put));
@@ -587,7 +623,8 @@ function openSlot(d){
     document.querySelectorAll('[data-open2]').forEach(b=>b.onclick=()=>openCand(b.dataset.open2));
     $('#s-close').onclick=close;
     $('#ov').onclick=e=>{if(e.target.id==='ov')close();};
-    $('#s-save').onclick=()=>{store.saveSlot(d,{note:$('#s-note').value.trim(),updatedBy:me});close();};
+    $('#x-ausfall').onchange=()=>draw();
+    $('#s-save').onclick=()=>{const e=readExt();store.saveSlot(d,{note:$('#s-note').value.trim(),extern:e.art?e:null,updatedBy:me});close();};
   };
   slotRedraw=draw;
   draw();
@@ -820,10 +857,10 @@ function computePlan(statuses){
   const all=cands().filter(c=>c.status!=='abgesagt');
   const fixed=all.filter(c=>c.termin);
   const taken=new Set(fixed.map(c=>c.termin));
-  const free=ACTIVE.map(x=>x.d).filter(d=>!taken.has(d));
+  const free=ACTIVE.map(x=>x.d).filter(d=>!taken.has(d)&&!cancelled(d));
   const pool=all.filter(c=>!c.termin&&statuses.includes(c.status));
   const away=(c,d)=>[c.anfrage,c.koord].some(pid=>{const p=team().find(t=>t.id===pid);return p&&(p.abwesend||[]).includes(d);});
-  const opts={};pool.forEach(c=>opts[c.id]=avail(c).filter(d=>free.includes(d)&&!away(c,d)));
+  const opts={};pool.forEach(c=>opts[c.id]=avail(c).filter(d=>free.includes(d)));
   const noAvail=pool.filter(c=>!avail(c).length);
   const cand=pool.filter(c=>opts[c.id].length).sort((a,b)=>opts[a.id].length-opts[b.id].length||(a.status==='zugesagt'?-1:1));
   // maximale Zuordnung (augmentierende Pfade)
@@ -834,7 +871,7 @@ function computePlan(statuses){
   const order=ACTIVE.map(x=>x.d);
   const fachOf=id=>fachLabel(state.candidates[id]).toLowerCase();
   const cost=m=>{const at={};fixed.forEach(c=>at[c.termin]=fachLabel(c).toLowerCase());Object.entries(m).forEach(([d,id])=>at[d]=fachOf(id));
-    let s=0;Object.keys(m).forEach(d=>{if(HINT[d])s+=1;});
+    let s=0;Object.keys(m).forEach(d=>{if(HINT[d])s+=1;if(leadAway(d))s+=3;});
     for(let i=1;i<order.length;i++){if(at[order[i]]&&at[order[i]]===at[order[i-1]])s+=2;}return s;};
   let improved=true,guard=0;
   while(improved&&guard++<60){
@@ -860,10 +897,10 @@ function autoPlan(){
     const rows=ACTIVE.filter(x=>match[x.d]).map(x=>{const c=state.candidates[match[x.d]];return `<tr><td><input type="checkbox" data-take="${x.d}" checked></td><td><b>${fmt(x.d,{weekday:'short',day:'numeric',month:'long'})}</b>${x.hint?`<br><span class="hint">${x.hint}</span>`:''}</td><td>${esc(c.name)}<br><span class="muted">${esc(c.institution||'')}</span></td><td>${fachTag(c)} ${statusPill(c.status)}</td></tr>`;}).join('');
     $('#modal').innerHTML=`<div class="modal" id="ov"><div class="dlg" role="dialog" aria-modal="true">
       <h2>Vorschlag für die Einteilung</h2>
-      <p class="muted" style="margin-top:-8px">Bereits fixierte Termine bleiben unverändert. Verteilt werden nur Personen ohne Termin, und nur auf Daten, die sie in der Umfrage oder als Wunschtermin angegeben haben. Daten, an denen die anfragende oder die koordinierende Person abwesend ist, fallen weg. Randtermine werden möglichst gemieden, ebenso dasselbe Fach an zwei Donnerstagen hintereinander.</p>
+      <p class="muted" style="margin-top:-8px">Bereits fixierte Termine bleiben unverändert. Verteilt werden nur Personen ohne Termin, und nur auf Daten, die sie in der Umfrage oder als Wunschtermin angegeben haben. Daten, an denen jemand aus der Leitung abwesend ist, werden nach Möglichkeit gemieden. Randtermine werden möglichst gemieden, ebenso dasselbe Fach an zwei Donnerstagen hintereinander.</p>
       <div class="checks" style="margin:10px 0 16px"><label class="${statuses.length>1?'on':''}"><input type="checkbox" id="a-incl" ${statuses.length>1?'checked':''}>Auch «Angefragt» und «Antwort hängig» einbeziehen, nicht nur «Zugesagt»</label></div>
       ${rows?`<table class="plan">${rows}</table>`:'<p>Mit den aktuellen Angaben lässt sich niemand automatisch einteilen.</p>'}
-      ${unplaced.length?`<h4>Kein passender freier Termin</h4><p class="muted">${unplaced.map(c=>esc(c.name)).join(', ')}. Alle ihre möglichen Termine sind schon belegt. Eventuell eine Doppelsitzung prüfen oder weitere Termine anfragen.</p>`:''}
+      ${unplaced.length?`<h4>Kein passender freier Termin</h4><p class="muted">${unplaced.map(c=>esc(c.name)).join(', ')}. Alle ihre möglichen Termine sind schon belegt. Eventuell weitere Termine anfragen.</p>`:''}
       ${noAvail.length?`<h4>Noch keine Verfügbarkeit erfasst</h4><p class="muted">${noAvail.map(c=>esc(c.name)).join(', ')}</p>`:''}
       <div class="actions"><span></span><div><button class="btn ghost" id="a-cancel">Abbrechen</button> ${rows?'<button class="btn" id="a-ok">Ausgewählte übernehmen</button>':''}</div></div>
     </div></div>`;
