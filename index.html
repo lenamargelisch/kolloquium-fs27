@@ -162,6 +162,16 @@ nav button.on{color:var(--ink);border-bottom-color:var(--red)}
 .ac.on{background:#c0392b;border-color:#c0392b}
 .saved{color:var(--ok);font-weight:600;font-size:14px}
 .linkbtn{border:0;background:none;color:var(--muted);text-decoration:underline;font-size:13px;padding:0}
+/* Kommentare */
+.cmbox{background:#fff;border:1px solid var(--line);padding:16px 18px;margin:8px 0 18px}
+.cmbox h3{margin:0 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:1.2px;color:var(--red);display:flex;justify-content:space-between}
+.cmlist{max-height:320px;overflow-y:auto;margin-bottom:10px}
+.cm{padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.cm:first-child{padding-top:0}
+.cm small{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:12px;margin-bottom:2px}
+.cm p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.cmadd{display:flex;gap:8px;align-items:flex-end}
+.cmadd textarea{min-height:44px;flex:1}
 /* Daten-Fusszeile */
 .datafoot{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:12.5px;color:var(--muted);border-top:1px solid var(--line);padding:14px 0 40px;margin-top:10px}
 .datafoot .linkbtn{font-size:12.5px}
@@ -462,10 +472,12 @@ function render(){
   h+= view==='abwesend'?absenceHTML(): view==='personen'?personenHTML(): view==='extern'?eventsHTML(): planungHTML();
   const trashN=Object.values(state.candidates).filter(c=>c.deleted).length+Object.entries(state.slots||{}).filter(([k,v])=>k.startsWith('ev_')&&v&&v.deleted).length;
   const bk=backups()[0];
+  h+=commentsHTML();
   h+=`<div class="datafoot"><button class="linkbtn" id="trash">Papierkorb (${trashN})</button><span>·</span><button class="linkbtn" id="bk-dl">Sicherung herunterladen</button><span>·</span><button class="linkbtn" id="bk-in">Sicherung einspielen</button>${bk?`<span class="muted">Letzte automatische Sicherung in diesem Browser: ${new Date(bk.at).toLocaleString('de-CH',{dateStyle:'medium',timeStyle:'short'})}</span>`:''}</div>`;
   app.innerHTML=h;
   bind();
   autoBackup();
+  const cl=$('#cmlist'); if(cl) cl.scrollTop=cl.scrollHeight;
   if(slotRedraw&&$('#modal').innerHTML) slotRedraw();
 }
 document.addEventListener('focusout',()=>setTimeout(()=>{if(pending)render();},0));
@@ -561,6 +573,13 @@ function openEvent(id){
     const del=$('#e-del'); if(del) del.onclick=()=>{del.outerHTML=`<span style="font-size:13px">In den Papierkorb verschieben? <button class="btn danger" id="e-del2">Ja</button></span>`;$('#e-del2').onclick=()=>{const cur=state.slots['ev_'+e.id];if(cur)store.saveSlot('ev_'+e.id,{...cur,deleted:true,deletedBy:me,deletedAt:new Date().toISOString()});close();};};
   };
   draw();
+}
+/* Allgemeine Kommentare (gespeichert als slots/cm_<id>) */
+function commentsHTML(){
+  const list=Object.entries(state.slots||{}).filter(([k,v])=>k.startsWith('cm_')&&v&&v.text).map(([,v])=>v).sort((a,b)=>(a.at||'').localeCompare(b.at||''));
+  return `<div class="cmbox"><h3>Kommentare <span style="color:var(--muted)">${list.length||''}</span></h3>
+    ${list.length?`<div class="cmlist" id="cmlist">${list.map(c=>`<div class="cm"><small><span><b style="color:var(--ink)">${esc(c.by)}</b> · ${new Date(c.at).toLocaleString('de-CH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</span>${c.by===me?`<button class="linkbtn" data-cmdel="${c.id}">löschen</button>`:''}</small><p>${esc(c.text)}</p></div>`).join('')}</div>`:''}
+    <div class="cmadd"><textarea id="cm-text" placeholder="Kommentar für alle hinterlassen …"></textarea><button class="btn ghost" id="cm-add">Senden</button></div></div>`;
 }
 /* Papierkorb & Sicherungen */
 function openTrash(){
@@ -838,6 +857,8 @@ function bind(){
   const add=$('#add'); if(add) add.onclick=()=>openCand(null);
   const au=$('#auto'); if(au) au.onclick=autoPlan;
   const tr=$('#trash'); if(tr) tr.onclick=openTrash;
+  const ca=$('#cm-add'); if(ca) ca.onclick=()=>{const t=$('#cm-text').value.trim();if(!t){$('#cm-text').focus();return;}const id=uid();$('#cm-text').value='';$('#cm-text').blur();store.saveSlot('cm_'+id,{id,text:t,by:me,at:new Date().toISOString()});render();};
+  document.querySelectorAll('[data-cmdel]').forEach(b=>b.onclick=()=>{b.outerHTML=`<button class="linkbtn" data-cmdel2="${b.dataset.cmdel}" style="color:var(--red)">Wirklich löschen?</button>`;document.querySelector(`[data-cmdel2="${b.dataset.cmdel}"]`).onclick=()=>{store.deleteSlot('cm_'+b.dataset.cmdel);render();};});
   const bd=$('#bk-dl'); if(bd) bd.onclick=downloadBackup;
   const bi=$('#bk-in'); if(bi) bi.onclick=openRestore;
   document.querySelectorAll('[data-ac]').forEach(b=>b.onclick=()=>{const [id,d]=b.dataset.ac.split('|');const cur=(team().find(t=>t.id===id)||{}).abwesend||[];
