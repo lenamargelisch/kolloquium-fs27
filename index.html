@@ -505,7 +505,8 @@ const extOf=d=>events().filter(e=>thuOf(e.datum)<=d&&d<=thuOf(evEnd(e)));
 const evDate=(e,long)=>{const o={weekday:'short',day:'numeric',month:long?'long':'short'};const b=evEnd(e);if(b===e.datum)return fmt(e.datum,o);
   const sameM=e.datum.slice(0,7)===b.slice(0,7);return (sameM?fmt(e.datum,{weekday:'short',day:'numeric'}):fmt(e.datum,o))+' – '+fmt(b,o);};
 const cancelled=d=>extOf(d).some(e=>e.ausfall);
-const abtLabel=k=>k==='andere'?'Andere':(FACH[k]?FACH[k].l:'');
+const ABT_EXTRA={forum:'Forum Antike',ida:'IDA'};
+const abtLabel=k=>k==='andere'?'Andere':ABT_EXTRA[k]||(FACH[k]?FACH[k].l:'');
 function eventsHTML(){
   const ev=events();
   return `<div class="ptools"><p>Exkursionen, Tagungen und andere Veranstaltungen, die ins Semesterprogramm gehören. Sie erscheinen automatisch im Semesterkalender in der jeweiligen Woche.</p><button class="btn" id="addev2">+ Veranstaltung erfassen</button></div>
@@ -519,7 +520,7 @@ function eventsHTML(){
 function openEvent(id){
   const e=id?{...state.slots['ev_'+id]}:{id:uid(),titel:'',datum:'',abteilung:'',ort:'',link:'',ausfall:false};
   const draw=()=>{
-  const abtOpts=`<option value="">bitte wählen</option>`+FACH_GROUPS.map(([g,a])=>`<optgroup label="${g}">${a.filter(([k])=>k!=='and').map(([k,l])=>`<option value="${k}" ${e.abteilung===k?'selected':''}>${l}</option>`).join('')}</optgroup>`).join('')+`<option value="andere" ${e.abteilung==='andere'?'selected':''}>Andere</option>`;
+  const abtOpts=`<option value="">bitte wählen</option><optgroup label="Übergreifend">${Object.entries(ABT_EXTRA).map(([k,l])=>`<option value="${k}" ${e.abteilung===k?'selected':''}>${l}</option>`).join('')}</optgroup>`+FACH_GROUPS.map(([g,a])=>`<optgroup label="${g}">${a.filter(([k])=>k!=='and').map(([k,l])=>`<option value="${k}" ${e.abteilung===k?'selected':''}>${l}</option>`).join('')}</optgroup>`).join('')+`<option value="andere" ${e.abteilung==='andere'?'selected':''}>Andere</option>`;
     const wk=e.datum?thuOf(e.datum):'';const inSem=e.datum&&DATES.some(x=>x.d>=wk&&x.d<=thuOf(evEnd(e)));
     const busy=wk&&e.ausfall?cands().filter(c=>c.termin===wk&&c.status!=='abgesagt'):[];
     $('#modal').innerHTML=`<div class="modal" id="ov"><div class="dlg" role="dialog" aria-modal="true">
