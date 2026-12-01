@@ -162,6 +162,10 @@ nav button.on{color:var(--ink);border-bottom-color:var(--red)}
 .ac.on{background:#c0392b;border-color:#c0392b}
 .saved{color:var(--ok);font-weight:600;font-size:14px}
 .linkbtn{border:0;background:none;color:var(--muted);text-decoration:underline;font-size:13px;padding:0}
+/* Daten-Fusszeile */
+.datafoot{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:12.5px;color:var(--muted);border-top:1px solid var(--line);padding:14px 0 40px;margin-top:10px}
+.datafoot .linkbtn{font-size:12.5px}
+.datafoot .muted{margin-left:auto;font-size:12px}
 /* Personendialog */
 #f-fach::-webkit-calendar-picker-indicator,#f-titel::-webkit-calendar-picker-indicator{display:none !important;opacity:0}
 #f-fach::-webkit-list-button,#f-titel::-webkit-list-button{display:none !important}
@@ -413,14 +417,14 @@ async function firebaseStore(board){
     watchResponse(t){if(!t||watched.has(t))return;watched.add(t);
       F.onSnapshot(F.doc(db,'responses',t),d=>{if(d.exists()){state.responses[t]=d.data();render();}},e=>console.warn(e));}
   };
-  F.onSnapshot(col('candidates'),q=>{const o={};q.forEach(d=>o[d.id]=d.data());state.candidates=o;Object.values(o).forEach(c=>s.watchResponse(c.token));ok();render();},fail);
-  F.onSnapshot(col('slots'),q=>{const o={};q.forEach(d=>o[d.id]=d.data());state.slots=o;render();},fail);
+  F.onSnapshot(col('candidates'),q=>{const o={};q.forEach(d=>o[d.id]=d.data());state.candidates=o;candLoaded=true;Object.values(o).forEach(c=>s.watchResponse(c.token));ok();render();},fail);
+  F.onSnapshot(col('slots'),q=>{const o={};q.forEach(d=>o[d.id]=d.data());state.slots=o;slotsLoaded=true;render();},fail);
   F.onSnapshot(doc('meta','main'),d=>{if(d.exists())state.meta=d.data();metaLoaded=true;render();},fail);
   return s;
 }
 
 /* ---------- Helfer ---------- */
-const cands=()=>Object.values(state.candidates).sort((a,b)=>(a.name||'').localeCompare(b.name||'','de'));
+const cands=()=>Object.values(state.candidates).filter(c=>!c.deleted).sort((a,b)=>(a.name||'').localeCompare(b.name||'','de'));
 /* Feste Planungsgruppe */
 const TEAM=[
   {id:'fcu',name:'Filippo Carlà-Uhink',role:'Professur Alte Geschichte'},
@@ -428,7 +432,7 @@ const TEAM=[
   {id:'rs', name:'Raphael Schwitter',role:'Professur Latinistik'},
   {id:'lsm',name:'Lena-Sophie Margelisch',role:'Assistenz Alte Geschichte'}
 ];
-const team=()=>TEAM.map(t=>({...t,abwesend:((state.meta.abs||{})[t.id])||[]}));
+const team=()=>TEAM.map(t=>{const d=state.slots&&state.slots['abs_'+t.id];return {...t,abwesend:d?(d.list||[]):(((state.meta.abs||{})[t.id])||[])};});
 const tname=id=>{if(!id)return '';const p=team().find(x=>x.id===id);return p?p.name:'(nicht mehr im Team)';};
 const stamp=c=>({...c,updatedBy:me,updatedAt:new Date().toISOString()});
 const statusPill=k=>{const s=STATUS.find(x=>x.k===k)||STATUS[0];return `<span class="pill s-${s.k}">${s.l}</span>`};
@@ -441,7 +445,7 @@ const pollTag=c=>{const r=resp(c);if(!c.token)return '';return r&&r.answeredAt?`
 const guestLink=t=>location.origin+location.pathname+'?t='+t;
 
 /* ---------- Render ---------- */
-let pending=false, metaLoaded=!LIVE;
+let pending=false, metaLoaded=!LIVE, candLoaded=!LIVE, slotsLoaded=!LIVE;
 function render(){
   if(GUEST) return renderGuest();
   if(document.activeElement && $('#app').contains(document.activeElement) && document.activeElement.matches('input,textarea')){pending=true;return;}
@@ -453,8 +457,12 @@ function render(){
   let h='<div style="height:22px"></div>';
   if(!LIVE) h+=`<div class="banner"><b>Demo-Modus:</b> Einträge werden nur in diesem Browser gespeichert.</div>`;
   h+= view==='abwesend'?absenceHTML(): view==='personen'?personenHTML(): view==='extern'?eventsHTML(): planungHTML();
+  const trashN=Object.values(state.candidates).filter(c=>c.deleted).length+Object.entries(state.slots||{}).filter(([k,v])=>k.startsWith('ev_')&&v&&v.deleted).length;
+  const bk=backups()[0];
+  h+=`<div class="datafoot"><button class="linkbtn" id="trash">Papierkorb (${trashN})</button><span>·</span><button class="linkbtn" id="bk-dl">Sicherung herunterladen</button><span>·</span><button class="linkbtn" id="bk-in">Sicherung einspielen</button>${bk?`<span class="muted">Letzte automatische Sicherung in diesem Browser: ${new Date(bk.at).toLocaleString('de-CH',{dateStyle:'medium',timeStyle:'short'})}</span>`:''}</div>`;
   app.innerHTML=h;
   bind();
+  autoBackup();
   if(slotRedraw&&$('#modal').innerHTML) slotRedraw();
 }
 document.addEventListener('focusout',()=>setTimeout(()=>{if(pending)render();},0));
@@ -500,7 +508,7 @@ function absenceHTML(){
     <p class="muted" style="margin:-28px 0 40px">* ${DATES.filter(x=>x.hint).map(x=>fmt(x.d,{day:'numeric',month:'numeric'})+': '+x.hint).join(' · ')}</p>`;
 }
 /* Externe Veranstaltungen (gespeichert als slots/ev_<id>) */
-const events=()=>Object.entries(state.slots||{}).filter(([k])=>k.startsWith('ev_')).map(([,v])=>v).filter(e=>e&&e.datum).sort((a,b)=>a.datum.localeCompare(b.datum));
+const events=()=>Object.entries(state.slots||{}).filter(([k])=>k.startsWith('ev_')).map(([,v])=>v).filter(e=>e&&e.datum&&!e.deleted).sort((a,b)=>a.datum.localeCompare(b.datum));
 const thuOf=iso=>{const t=new Date(iso+'T12:00');const wd=(t.getDay()+6)%7;t.setDate(t.getDate()+(3-wd));const p=n=>String(n).padStart(2,'0');return `${t.getFullYear()}-${p(t.getMonth()+1)}-${p(t.getDate())}`;};
 const evEnd=e=>(e.bis&&e.bis>e.datum)?e.bis:e.datum;
 const extOf=d=>events().filter(e=>thuOf(e.datum)<=d&&d<=thuOf(evEnd(e)));
@@ -547,9 +555,65 @@ function openEvent(id){
     $('#e-save').onclick=()=>{read();if(!e.titel){$('#e-titel').focus();return;}if(!e.datum){$('#e-datum').focus();return;}
       if(e.link&&!/^https?:\/\//i.test(e.link))e.link='https://'+e.link;
       store.saveSlot('ev_'+e.id,{...e,updatedBy:me,updatedAt:new Date().toISOString()});close();};
-    const del=$('#e-del'); if(del) del.onclick=()=>{del.outerHTML=`<span style="font-size:13px">Wirklich löschen? <button class="btn danger" id="e-del2">Ja, löschen</button></span>`;$('#e-del2').onclick=()=>{store.deleteSlot('ev_'+e.id);close();};};
+    const del=$('#e-del'); if(del) del.onclick=()=>{del.outerHTML=`<span style="font-size:13px">In den Papierkorb verschieben? <button class="btn danger" id="e-del2">Ja</button></span>`;$('#e-del2').onclick=()=>{const cur=state.slots['ev_'+e.id];if(cur)store.saveSlot('ev_'+e.id,{...cur,deleted:true,deletedBy:me,deletedAt:new Date().toISOString()});close();};};
   };
   draw();
+}
+/* Papierkorb & Sicherungen */
+function openTrash(){
+  const dc=Object.values(state.candidates).filter(c=>c.deleted);
+  const de=Object.entries(state.slots||{}).filter(([k,v])=>k.startsWith('ev_')&&v&&v.deleted).map(([,v])=>v);
+  const when=x=>x.deletedAt?`gelöscht ${new Date(x.deletedAt).toLocaleDateString('de-CH',{day:'numeric',month:'short'})}${x.deletedBy?' von '+esc(x.deletedBy):''}`:'';
+  const row=(kind,x,label)=>`<tr><td><b>${esc(label)}</b><div class="muted">${kind} · ${when(x)}</div></td><td style="text-align:right;white-space:nowrap"><button class="btn ghost sm" data-rs="${kind}|${x.id}">Wiederherstellen</button> <button class="btn danger sm" data-rm="${kind}|${x.id}">Endgültig löschen</button></td></tr>`;
+  $('#modal').innerHTML=`<div class="modal" id="ov"><div class="dlg" role="dialog" aria-modal="true">
+    <h2>Papierkorb</h2>
+    <p class="muted" style="margin-top:-8px">Gelöschte Personen und Veranstaltungen bleiben hier, bis jemand sie endgültig löscht.</p>
+    <table class="plan">${[...dc.map(c=>row('Person',c,fullName(c))),...de.map(e=>row('Veranstaltung',e,e.titel))].join('')||'<tr><td class="muted">Der Papierkorb ist leer.</td></tr>'}</table>
+    <div class="actions"><span></span><button class="btn ghost" id="t-x">Schliessen</button></div></div></div>`;
+  $('#t-x').onclick=close; $('#ov').onclick=ev=>{if(ev.target.id==='ov')close();};
+  document.querySelectorAll('[data-rs]').forEach(b=>b.onclick=()=>{const [k,id]=b.dataset.rs.split('|');
+    if(k==='Person'){const c={...state.candidates[id]};delete c.deleted;delete c.deletedAt;delete c.deletedBy;store.saveCandidate(stamp(c));}
+    else {const e={...state.slots['ev_'+id]};delete e.deleted;delete e.deletedAt;delete e.deletedBy;store.saveSlot('ev_'+id,e);}
+    setTimeout(openTrash,80);});
+  document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{b.outerHTML=`<button class="btn danger sm" data-rm2="${b.dataset.rm}">Wirklich? Ja</button>`;
+    document.querySelector(`[data-rm2="${b.dataset.rm}"]`).onclick=()=>{const [k,id]=b.dataset.rm.split('|');if(k==='Person')store.deleteCandidate(id);else store.deleteSlot('ev_'+id);setTimeout(openTrash,80);};});
+}
+const BK_KEY='kolloq.backups';
+const backups=()=>{try{return JSON.parse(ls.get(BK_KEY)||'[]');}catch(e){return [];}};
+const snapshot=()=>({app:'kolloquium-fs27',version:1,exportedAt:new Date().toISOString(),candidates:state.candidates,slots:state.slots,meta:state.meta});
+function autoBackup(){
+  if(!LIVE||!candLoaded||!slotsLoaded||!metaLoaded||sync!=='live')return;
+  const n=Object.keys(state.candidates).length+Object.keys(state.slots||{}).length;if(!n)return;
+  let list=backups();const now=Date.now();
+  if(list[0]&&now-list[0].at<6*3600e3)return;
+  list.unshift({at:now,data:snapshot()});list=list.slice(0,20);
+  try{localStorage.setItem(BK_KEY,JSON.stringify(list));}catch(e){list=list.slice(0,5);ls.set(BK_KEY,JSON.stringify(list));}
+}
+function downloadBackup(){
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(snapshot(),null,1)],{type:'application/json'}));
+  a.download='Sicherung_Kolloquium_FS2027_'+new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')+'.json';a.click();
+}
+function openRestore(){
+  const list=backups();
+  const cnt=d=>{const c=Object.values(d.candidates||{}).filter(x=>!x.deleted).length;const e=Object.entries(d.slots||{}).filter(([k,v])=>k.startsWith('ev_')&&v&&!v.deleted).length;return `${c} Person${c===1?'':'en'}, ${e} Veranstaltung${e===1?'':'en'}`;};
+  $('#modal').innerHTML=`<div class="modal" id="ov"><div class="dlg" role="dialog" aria-modal="true">
+    <h2>Sicherung einspielen</h2>
+    <p class="muted" style="margin-top:-8px">Eine Sicherung stellt alle darin enthaltenen Einträge wieder her. Einträge, die seither neu dazugekommen sind, bleiben erhalten.</p>
+    <h4>Aus Datei</h4>
+    <input type="file" id="r-file" accept=".json,application/json">
+    <h4>Automatische Sicherungen in diesem Browser</h4>
+    ${list.length?`<table class="plan">${list.map((b,i)=>`<tr><td><b>${new Date(b.at).toLocaleString('de-CH',{dateStyle:'medium',timeStyle:'short'})}</b><div class="muted">${cnt(b.data)}</div></td><td style="text-align:right"><button class="btn ghost sm" data-rb="${i}">Einspielen</button></td></tr>`).join('')}</table>`:'<p class="muted">Noch keine automatischen Sicherungen vorhanden.</p>'}
+    <div id="r-confirm"></div>
+    <div class="actions"><span></span><button class="btn ghost" id="r-x">Schliessen</button></div></div></div>`;
+  $('#r-x').onclick=close; $('#ov').onclick=ev=>{if(ev.target.id==='ov')close();};
+  const ask=(data,label)=>{$('#r-confirm').innerHTML=`<div class="pollbox" style="margin-top:16px"><b>${esc(label)}</b> einspielen? Enthalten: ${cnt(data)}.<div style="margin-top:10px"><button class="btn" id="r-go">Ja, einspielen</button></div></div>`;
+    $('#r-go').onclick=async()=>{$('#r-go').disabled=true;$('#r-go').textContent='Wird eingespielt …';
+      for(const c of Object.values(data.candidates||{}))await store.saveCandidate(c);
+      for(const [k,v] of Object.entries(data.slots||{}))await store.saveSlot(k,v);
+      if(data.meta&&Object.keys(data.meta).length)await store.saveMeta({...state.meta,...data.meta});
+      $('#r-confirm').innerHTML='<p style="color:var(--ok);font-weight:600;margin-top:16px">✓ Sicherung eingespielt.</p>';};};
+  document.querySelectorAll('[data-rb]').forEach(b=>b.onclick=()=>{const x=list[+b.dataset.rb];ask(x.data,'Sicherung vom '+new Date(x.at).toLocaleString('de-CH',{dateStyle:'medium',timeStyle:'short'}));});
+  $('#r-file').onchange=ev=>{const f=ev.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const d=JSON.parse(rd.result);if(d.app!=='kolloquium-fs27')throw 0;ask(d,'Datei «'+f.name+'»');}catch(e){$('#r-confirm').innerHTML='<p style="color:var(--red);margin-top:16px">Diese Datei ist keine gültige Sicherung.</p>';}};rd.readAsText(f);};
 }
 /* Planung: Werkbank */
 const LEAD=['fcu','sr','rs'];
@@ -770,8 +834,11 @@ function bind(){
   document.querySelectorAll('[data-abs]').forEach(b=>b.onclick=()=>openAbsence(b.dataset.abs));
   const add=$('#add'); if(add) add.onclick=()=>openCand(null);
   const au=$('#auto'); if(au) au.onclick=autoPlan;
-  document.querySelectorAll('[data-ac]').forEach(b=>b.onclick=()=>{const [id,d]=b.dataset.ac.split('|');const abs={...(state.meta.abs||{})};const cur=abs[id]||[];
-    abs[id]=cur.includes(d)?cur.filter(x=>x!==d):ACTIVE.map(x=>x.d).filter(x=>x===d||cur.includes(x));absSaved=Date.now();store.saveMeta({...state.meta,abs});render();
+  const tr=$('#trash'); if(tr) tr.onclick=openTrash;
+  const bd=$('#bk-dl'); if(bd) bd.onclick=downloadBackup;
+  const bi=$('#bk-in'); if(bi) bi.onclick=openRestore;
+  document.querySelectorAll('[data-ac]').forEach(b=>b.onclick=()=>{const [id,d]=b.dataset.ac.split('|');const cur=(team().find(t=>t.id===id)||{}).abwesend||[];
+    const list=cur.includes(d)?cur.filter(x=>x!==d):ACTIVE.map(x=>x.d).filter(x=>x===d||cur.includes(x));absSaved=Date.now();store.saveSlot('abs_'+id,{list,updatedBy:me,updatedAt:new Date().toISOString()});render();
     setTimeout(()=>{if(Date.now()-absSaved>=1900){absSaved=null;const m=$('#absmsg');if(m)m.textContent='';}},2000);});
   if(view==='programm') bindPlan();
   document.querySelectorAll('[data-ev]').forEach(el=>el.addEventListener('click',e=>{e.stopPropagation();openEvent(el.dataset.ev);}));
@@ -894,8 +961,8 @@ function openCand(id){
       if(c.token){const rr=resp(c);const off=rr&&rr.offered||[];if(off.join()!==c.wunsch.join()||(rr&&rr.name)!==fullName(c)){store.saveResponse(c.token,{offered:[...c.wunsch],name:fullName(c)});}}
       store.saveCandidate(stamp(c));close();};
     const del=$('#f-del'); if(del) del.onclick=()=>{
-      del.outerHTML=`<span style="font-size:13px">Wirklich löschen? <button class="btn danger" id="f-del2">Ja, löschen</button></span>`;
-      $('#f-del2').onclick=()=>{store.deleteCandidate(id);close();};
+      del.outerHTML=`<span style="font-size:13px">In den Papierkorb verschieben? <button class="btn danger" id="f-del2">Ja</button></span>`;
+      $('#f-del2').onclick=()=>{const cur=state.candidates[id];if(cur)store.saveCandidate({...cur,deleted:true,deletedBy:me,deletedAt:new Date().toISOString()});close();};
     };
   };
   draw();
