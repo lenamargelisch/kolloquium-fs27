@@ -144,6 +144,19 @@ nav button.on{color:var(--ink);border-bottom-color:var(--red)}
 .pickbar{background:var(--ink);color:#fff;padding:9px 14px;margin-bottom:12px;font-size:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .pickbar .btn.ghost{background:transparent;color:#fff;border-color:#666}
 .lg{white-space:nowrap}.lg i{display:inline-block;width:10px;height:10px;margin:0 4px 0 6px;vertical-align:-1px}.lg i.g{background:#cfe9d8}.lg i.r{background:#f2cccc}
+/* Abwesenheiten */
+.abst{border-collapse:collapse;width:100%;min-width:760px;font-size:14px}
+.abst thead th{font-size:12px;font-weight:600;color:var(--muted);padding:10px 4px;border-bottom:2px solid var(--ink);text-align:center;white-space:nowrap}
+.abst thead th i{color:var(--arch);font-style:normal}
+.abst tbody th{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap;font-weight:400}
+.abst tbody th b{display:block;font-size:14px}.abst tbody th span{font-size:12px;color:var(--muted)}
+.abst td{text-align:center;border-bottom:1px solid var(--line);padding:6px 3px}
+.abst tr.mine th b::after{content:' · du';color:var(--red);font-weight:400}
+.ac{width:34px;height:34px;border:1px solid var(--line);background:#fff;color:#fff;font-weight:700;font-size:15px}
+.ac:hover{border-color:var(--ink)}
+.ac.on{background:#c0392b;border-color:#c0392b}
+.saved{color:var(--ok);font-weight:600;font-size:14px}
+.linkbtn{border:0;background:none;color:var(--muted);text-decoration:underline;font-size:13px;padding:0}
 /* Tabelle Kandidat:innen */
 .tblwrap{overflow-x:auto;background:#fff;border:1px solid var(--line);margin-bottom:40px}
 .tbl{width:100%;border-collapse:collapse;font-size:15px;min-width:560px}
@@ -254,10 +267,9 @@ textarea{min-height:60px;resize:vertical}
     </div>
     <div class="bar" id="bar">
       <nav id="nav">
-        <button data-v="programm" class="on">Programm</button>
-        <button data-v="planung">Planung</button>
+        <button data-v="abwesend">Abwesenheiten</button>
         <button data-v="personen">Kandidat:innen</button>
-        <button data-v="settings">Team &amp; Einstellungen</button>
+        <button data-v="programm" class="on">Programm</button>
       </nav>
       <div class="who" id="who"></div>
     </div>
@@ -319,7 +331,7 @@ const token = ()=>{const a='abcdefghijkmnpqrstuvwxyz23456789';const r=crypto.get
 const ls = {get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 
 let state = {meta:{team:[]}, candidates:{}, slots:{}, responses:{}};
-let view='programm', filter={person:'', fach:'', status:''}, store=null, sync='demo';
+let view='abwesend', filter={person:'', fach:'', status:''}, store=null, sync='demo';
 let me = ls.get('kolloq.name')||'';
 let code = ls.get('kolloq.code')||'';
 const LIVE = !!FIREBASE_CONFIG.apiKey;
@@ -372,7 +384,14 @@ async function firebaseStore(board){
 
 /* ---------- Helfer ---------- */
 const cands=()=>Object.values(state.candidates).sort((a,b)=>(a.name||'').localeCompare(b.name||'','de'));
-const team=()=>(state.meta.team||[]);
+/* Feste Planungsgruppe */
+const TEAM=[
+  {id:'fcu',name:'Filippo Carlà-Uhink',role:'Professur Alte Geschichte'},
+  {id:'sr', name:'Seraina Ruprecht',role:'Dozentur Alte Geschichte'},
+  {id:'rs', name:'Raphael Schwitter',role:'Professur Latinistik'},
+  {id:'lsm',name:'Lena-Sophie Margelisch',role:'Assistenz Alte Geschichte'}
+];
+const team=()=>TEAM.map(t=>({...t,abwesend:((state.meta.abs||{})[t.id])||[]}));
 const tname=id=>{if(!id)return '';const p=team().find(x=>x.id===id);return p?p.name:'(nicht mehr im Team)';};
 const stamp=c=>({...c,updatedBy:me,updatedAt:new Date().toISOString()});
 const statusPill=k=>{const s=STATUS.find(x=>x.k===k)||STATUS[0];return `<span class="pill s-${s.k}">${s.l}</span>`};
@@ -394,20 +413,18 @@ function render(){
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
   const app=$('#app');
   if(!me || (LIVE && !code)){app.innerHTML=gateHTML();bindGate();return;}
-  let h=statsHTML();
-  if(!LIVE) h+=`<div class="banner"><b>Demo-Modus:</b> Firebase ist noch nicht verbunden. Einträge werden nur in diesem Browser gespeichert.</div>`;
-  if(!team().length && view!=='settings') h+=`<div class="banner">Noch kein Team erfasst. Unter <b>Team &amp; Einstellungen</b> lassen sich Professor:innen, Koordination und Assistenzen eintragen.</div>`;
-  h+= view==='programm'?programmHTML(): view==='planung'?planungHTML(): view==='personen'?personenHTML(): settingsHTML();
+  let h='<div style="height:22px"></div>';
+  if(!LIVE) h+=`<div class="banner"><b>Demo-Modus:</b> Einträge werden nur in diesem Browser gespeichert.</div>`;
+  h+= view==='abwesend'?absenceHTML(): view==='personen'?personenHTML(): planungHTML();
   app.innerHTML=h;
   bind();
-  if(joinRole&&metaLoaded) ensureMember();
   if(slotRedraw&&$('#modal').innerHTML) slotRedraw();
 }
 document.addEventListener('focusout',()=>setTimeout(()=>{if(pending)render();},0));
 
 function renderWho(){
   const lab={live:'Live verbunden',demo:'Demo-Modus',err:'Verbindungsfehler'}[sync];
-  $('#who').innerHTML=`<span><span class="dot ${sync}"></span>${lab}</span>${me?`<span class="chip-me" id="mychip" title="Meine Abwesenheiten">${esc(me)} · Abwesenheiten</span>`:''}`;
+  $('#who').innerHTML=`<span><span class="dot ${sync}"></span>${lab}</span>${me?`<span class="chip-me">${esc(me)}</span><button class="linkbtn" id="logout">Abmelden</button>`:''}`;
 }
 
 function statsHTML(){
@@ -436,6 +453,15 @@ function programmHTML(){
       ${note?`<div class="nt">${esc(note)}</div>`:''}</div>`;
   }).join('')+`</div>`;
 }
+/* Abwesenheiten */
+let absSaved=null;
+function absenceHTML(){
+  const meT=TEAM.find(t=>t.name===me);
+  const rows=team().map(t=>`<tr class="${meT&&meT.id===t.id?'mine':''}"><th><b>${esc(t.name)}</b><span>${esc(t.role)}</span></th>${ACTIVE.map(x=>{const a=t.abwesend.includes(x.d);return `<td><button class="ac ${a?'on':''}" data-ac="${t.id}|${x.d}" aria-label="${esc(t.name)} ${fmt(x.d)} ${a?'abwesend':'anwesend'}">${a?'✕':''}</button></td>`;}).join('')}</tr>`).join('');
+  return `<div class="ptools"><p>Ein Klick auf ein Feld markiert, an welchem Donnerstag jemand <b>nicht da</b> ist (rotes ✕). Nochmals klicken hebt es wieder auf. Änderungen werden sofort gespeichert und erscheinen im Programm.</p><span class="saved" id="absmsg">${absSaved?'✓ Gespeichert':''}</span></div>
+    <div class="tblwrap"><table class="abst"><thead><tr><th></th>${ACTIVE.map(x=>`<th>${fmt(x.d,{day:'numeric',month:'numeric'})}${x.hint?'<i title="'+esc(x.hint)+'">*</i>':''}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>
+    <p class="muted" style="margin:-28px 0 40px">* ${DATES.filter(x=>x.hint).map(x=>fmt(x.d,{day:'numeric',month:'numeric'})+': '+x.hint).join(' · ')}</p>`;
+}
 /* Planung: Werkbank */
 let picked=null;
 function planungHTML(){
@@ -449,7 +475,7 @@ function planungHTML(){
   const cls=d=>{if(!pc)return '';const a=avail(pc).includes(d);const away=[pc.anfrage,pc.koord].some(id=>{const p=team().find(t=>t.id===id);return p&&(p.abwesend||[]).includes(d);});
     return away?'t-abs':a?'t-ok':'t-no';};
   return `<div class="ptools"><p>Gäste aus der linken Spalte auf einen Donnerstag ziehen oder antippen und dann das Datum wählen. <span class="lg"><i class="g"></i>möglich</span> <span class="lg"><i class="r"></i>zuständige Person abwesend</span>. Eingeteilte Gäste lassen sich verschieben oder zurück in die Spalte ziehen.</p>
-    <button class="btn dark" id="auto">Automatisch einteilen${pool.filter(c=>['zugesagt','angefragt','haengig'].includes(c.status)).length?` (${pool.filter(c=>['zugesagt','angefragt','haengig'].includes(c.status)).length})`:''}</button></div>
+    <span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" id="plist">Programm herunterladen</button><button class="btn dark" id="auto">Automatisch einteilen${pool.filter(c=>['zugesagt','angefragt','haengig'].includes(c.status)).length?` (${pool.filter(c=>['zugesagt','angefragt','haengig'].includes(c.status)).length})`:''}</button></span></div>
     ${pc?`<div class="pickbar">«${esc(pc.name)}» ausgewählt · Datum anklicken <button class="btn ghost sm" id="pk-info">Details</button> <button class="btn ghost sm" id="pk-x">Abbrechen</button></div>`:''}
     <div class="plan2">
       <aside class="pool" data-pool="1"><h3>Noch ohne Termin <span>${pool.length}</span></h3>${pool.map(chip).join('')||'<p class="muted">Alle eingeteilt.</p>'}<button class="btn ghost sm" id="add2" style="margin-top:8px">+ Person erfassen</button></aside>
@@ -606,22 +632,20 @@ function settingsHTML(){
 
 /* ---------- Gate ---------- */
 function gateHTML(){
-  return `<div class="gate"><h2>Willkommen</h2><p>${LIVE?'Bitte Zugangscode und deinen Namen eingeben. Der Name erscheint bei deinen Änderungen und Einträgen.':'Bitte deinen Namen eingeben. Er erscheint bei deinen Änderungen und Einträgen.'}</p>
+  return `<div class="gate"><h2>Willkommen</h2><p>Bitte ${LIVE?'den Zugangscode eingeben und ':''}deinen Namen wählen.</p>
     ${LIVE?`<div class="f"><label>Zugangscode</label><input type="text" id="g-code" value="${esc(code)}" autocomplete="off"></div>`:''}
-    <div class="grid" style="margin-bottom:14px"><div><label>Vorname</label><input type="text" id="g-first" autocomplete="given-name"></div><div><label>Nachname</label><input type="text" id="g-last" autocomplete="family-name"></div></div>
-    <div class="f"><label>Rolle (nur bei der ersten Anmeldung)</label><select id="g-role">${ROLES.map(r=>`<option>${r}</option>`).join('')}</select></div>
+    <div class="f"><label>Ich bin</label><select id="g-who"><option value="">Bitte wählen …</option>${TEAM.map(t=>`<option value="${t.id}">${esc(t.name)} · ${esc(t.role)}</option>`).join('')}</select></div>
     <button class="btn" id="g-go">Weiter</button><p class="err" style="color:var(--red);margin:12px 0 0"></p></div>`;
 }
 function bindGate(){
   $('#g-go').onclick=async()=>{
-    const fi=$('#g-first').value.trim(), la=$('#g-last').value.trim();
-    if(!fi||!la){$('.gate .err').textContent='Bitte Vor- und Nachnamen eingeben.';return;}
-    const n=fi+' '+la; ls.set('kolloq.last',la);
+    const t=TEAM.find(x=>x.id===$('#g-who').value);
+    if(!t){$('.gate .err').textContent='Bitte deinen Namen wählen.';return;}
+    const n=t.name;
     if(LIVE){const c=$('#g-code').value.trim(); if(c.length<16){$('.gate .err').textContent='Der Zugangscode ist zu kurz.';return;} code=c; ls.set('kolloq.code',c);}
     me=n; ls.set('kolloq.name',n);
-    const role=$('#g-role').value;
     if(LIVE) await start();
-    joinRole=role; render();
+    render();
   };
 }
 
@@ -639,7 +663,10 @@ function bind(){
   document.querySelectorAll('[data-abs]').forEach(b=>b.onclick=()=>openAbsence(b.dataset.abs));
   const add=$('#add'); if(add) add.onclick=()=>openCand(null);
   const au=$('#auto'); if(au) au.onclick=autoPlan;
-  if(view==='planung'||view==='programm') bindPlan();
+  document.querySelectorAll('[data-ac]').forEach(b=>b.onclick=()=>{const [id,d]=b.dataset.ac.split('|');const abs={...(state.meta.abs||{})};const cur=abs[id]||[];
+    abs[id]=cur.includes(d)?cur.filter(x=>x!==d):ACTIVE.map(x=>x.d).filter(x=>x===d||cur.includes(x));absSaved=Date.now();store.saveMeta({...state.meta,abs});render();
+    setTimeout(()=>{if(Date.now()-absSaved>=1900){absSaved=null;const m=$('#absmsg');if(m)m.textContent='';}},2000);});
+  if(view==='programm') bindPlan();
   document.querySelectorAll('.card').forEach(c=>c.addEventListener('dragstart',e=>e.dataTransfer.setData('text/plain',c.dataset.id)));
   document.querySelectorAll('.col').forEach(col=>{
     col.addEventListener('dragover',e=>{e.preventDefault();col.classList.add('over');});
@@ -664,7 +691,7 @@ function bind(){
   const csv=$('#csv'); if(csv) csv.onclick=exportCSV;
   const lo=$('#logout'); if(lo) lo.onclick=()=>{ls.set('kolloq.code','');ls.set('kolloq.name','');location.reload();};
 }
-$('#who').onclick=e=>{if(!e.target.closest('#mychip'))return;const id=myId(); if(id) openAbsence(id); else {view='settings';render();}};
+$('#who').onclick=e=>{if(!e.target.closest('#logout'))return;ls.set('kolloq.code','');ls.set('kolloq.name','');location.reload();};
 $('#nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;render();};
 
 /* ---------- Dialog Person ---------- */
