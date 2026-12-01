@@ -157,6 +157,27 @@ nav button.on{color:var(--ink);border-bottom-color:var(--red)}
 .ac.on{background:#c0392b;border-color:#c0392b}
 .saved{color:var(--ok);font-weight:600;font-size:14px}
 .linkbtn{border:0;background:none;color:var(--muted);text-decoration:underline;font-size:13px;padding:0}
+/* Personendialog */
+.dhead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:4px}
+.dhead h2{margin:0}
+.dhead select.st{width:auto;padding:6px 10px;font-weight:600;border-radius:20px;border:0}
+.dchips label{display:flex;flex-direction:column;align-items:flex-start;min-width:74px;line-height:1.25}
+.dchips label small{font-size:10.5px;opacity:.75}
+.dchips label small.r{color:#c0392b;opacity:1}
+.dchips label.on small.r{color:#ffb3a8}
+.checks label.on.yes{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn[disabled]{opacity:.4;cursor:default}
+/* Schritte Termin */
+.steps{display:flex;flex-direction:column;gap:0}
+.step{display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px;position:relative;padding-bottom:18px}
+.step:not(:last-child)::before{content:'';position:absolute;left:14px;top:30px;bottom:0;width:2px;background:var(--line)}
+.step .sn{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;background:#fff;border:2px solid var(--ink);color:var(--ink);z-index:1}
+.step.done .sn{background:var(--ok);border-color:var(--ok);color:#fff}
+.step.cur .sn{background:var(--red);border-color:var(--red);color:#fff}
+.step.lock{opacity:.5}
+.step .sl{font-weight:600;font-size:15px;margin-top:4px}
+.step .sh{font-size:12.5px;color:var(--muted);margin:2px 0 8px}
+.dchips input[type=radio]{display:none}
 /* Tabelle Kandidat:innen */
 .tblwrap{overflow-x:auto;background:#fff;border:1px solid var(--line);margin-bottom:40px}
 .tbl{width:100%;border-collapse:collapse;font-size:15px;min-width:560px}
@@ -331,7 +352,7 @@ const token = ()=>{const a='abcdefghijkmnpqrstuvwxyz23456789';const r=crypto.get
 const ls = {get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 
 let state = {meta:{team:[]}, candidates:{}, slots:{}, responses:{}};
-let view='abwesend', filter={person:'', fach:'', status:''}, store=null, sync='demo';
+let view='abwesend', filter={person:'', fach:'', status:''}, store=null, sync='';
 let me = ls.get('kolloq.name')||'';
 let code = ls.get('kolloq.code')||'';
 const LIVE = !!FIREBASE_CONFIG.apiKey;
@@ -399,7 +420,7 @@ const fachLabel=c=>(c.fachText??(FACH[c.fach]?FACH[c.fach].l:'')).trim();
 const fachColor=c=>{const t=fachLabel(c).toLowerCase();const hit=Object.values(FACH).find(f=>f.l.toLowerCase()===t)||Object.values(FACH).find(f=>t&&(f.l.toLowerCase().includes(t)||t.includes(f.l.toLowerCase().split(' ')[0])));return hit?hit.c:'#7a7a7a';};
 const fachTag=c=>fachLabel(c)?`<span class="fach" style="background:${fachColor(c)}">${esc(fachLabel(c))}</span>`:'';
 const resp=c=>c.token?state.responses[c.token]:null;
-const avail=c=>{const r=resp(c);return r&&r.answeredAt?(r.available||[]):(c.wunsch||[]);};
+const avail=c=>{if((c.moeglich||[]).length)return c.moeglich;const r=resp(c);if(r&&r.answeredAt)return r.available||[];return c.wunsch||[];};
 const pollTag=c=>{const r=resp(c);if(!c.token)return '';return r&&r.answeredAt?`<span class="poll done">Umfrage beantwortet</span>`:`<span class="poll">Umfrage offen</span>`;};
 const guestLink=t=>location.origin+location.pathname+'?t='+t;
 
@@ -423,7 +444,7 @@ function render(){
 document.addEventListener('focusout',()=>setTimeout(()=>{if(pending)render();},0));
 
 function renderWho(){
-  const lab={live:'Live verbunden',demo:'Demo-Modus',err:'Verbindungsfehler'}[sync];
+  const lab={live:'Live verbunden',demo:'Demo-Modus',err:'Verbindungsfehler'}[sync]||'';
   $('#who').innerHTML=`<span><span class="dot ${sync}"></span>${lab}</span>${me?`<span class="chip-me">${esc(me)}</span><button class="linkbtn" id="logout">Abmelden</button>`:''}`;
 }
 
@@ -523,15 +544,15 @@ function openProgramList(){
   const rows=programRows();
   $('#modal').innerHTML=`<div class="modal" id="ov"><div class="dlg" role="dialog" aria-modal="true">
     <h2>Programm FS 2027</h2>
-    <table class="plan">${rows.map(c=>`<tr><td style="width:auto;white-space:nowrap"><b>${fmt(c.termin,{day:'2-digit',month:'2-digit',year:'numeric'})}</b></td><td><b>${esc(c.name)}</b>${c.institution?` (${esc(c.institution)})`:''}${c.thema?`<br>${esc(c.thema)}`:''}</td><td>${statusPill(c.status)}</td></tr>`).join('')||'<tr><td>Noch keine Termine eingeteilt.</td></tr>'}</table>
+    <table class="plan">${rows.map(c=>`<tr><td style="width:auto;white-space:nowrap"><b>${fmt(c.termin,{day:'2-digit',month:'2-digit',year:'numeric'})}</b></td><td><b>${esc(fullName(c))}</b>${c.institution?` (${esc(c.institution)})`:''}${c.thema?`<br>${esc(c.thema)}`:''}</td><td>${statusPill(c.status)}</td></tr>`).join('')||'<tr><td>Noch keine Termine eingeteilt.</td></tr>'}</table>
     <div class="actions"><button class="btn ghost" id="pl-x">Schliessen</button><div><button class="btn ghost" id="pl-csv">Als Excel (CSV)</button> <button class="btn" id="pl-print">Drucken / PDF</button></div></div>
   </div></div>`;
   $('#pl-x').onclick=close; $('#ov').onclick=e=>{if(e.target.id==='ov')close();};
   $('#pl-csv').onclick=()=>{const head=['Datum','Name','Institution','Thema','Fach','Status'];
-    const csv='﻿'+[head,...rows.map(c=>[fmt(c.termin,{day:'2-digit',month:'2-digit',year:'numeric'}),c.name,c.institution,c.thema,fachLabel(c),STATUS.find(s=>s.k===stKey(c.status)).l])].map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(';')).join('\n');
+    const csv='﻿'+[head,...rows.map(c=>[fmt(c.termin,{day:'2-digit',month:'2-digit',year:'numeric'}),fullName(c),c.institution,c.thema,fachLabel(c),STATUS.find(s=>s.k===stKey(c.status)).l])].map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(';')).join('\n');
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='Programm_Kolloquium_FS2027.csv';a.click();};
   $('#pl-print').onclick=()=>{const w=window.open('','_blank');if(!w)return;
-    w.document.write(`<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Programm Althistorisches Kolloquium FS 2027</title><style>body{font-family:Frutiger,'Source Sans 3',Arial,sans-serif;margin:40px;color:#1a1a1a}h1{color:#E3001B;font-size:24px;margin:0}p.s{color:#E3001B;margin:4px 0 24px}table{width:100%;border-collapse:collapse}td{padding:10px 8px;border-top:1px solid #1a1a1a;vertical-align:top;font-size:14px}td:first-child{width:110px;font-weight:600}</style></head><body><h1>Althistorisches Kolloquium FS 2027</h1><p class="s">Donnerstags, 16.15–18.00 Uhr · Universität Bern</p><table>${rows.map(c=>`<tr><td>${fmt(c.termin,{day:'numeric',month:'long'})}</td><td><b>${esc(c.name)}</b>${c.institution?` (${esc(c.institution)})`:''}${c.thema?`<br>${esc(c.thema)}`:''}</td></tr>`).join('')}</table><script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close();};
+    w.document.write(`<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Programm Althistorisches Kolloquium FS 2027</title><style>body{font-family:Frutiger,'Source Sans 3',Arial,sans-serif;margin:40px;color:#1a1a1a}h1{color:#E3001B;font-size:24px;margin:0}p.s{color:#E3001B;margin:4px 0 24px}table{width:100%;border-collapse:collapse}td{padding:10px 8px;border-top:1px solid #1a1a1a;vertical-align:top;font-size:14px}td:first-child{width:110px;font-weight:600}</style></head><body><h1>Althistorisches Kolloquium FS 2027</h1><p class="s">Donnerstags, 16.15–18.00 Uhr · Universität Bern</p><table>${rows.map(c=>`<tr><td>${fmt(c.termin,{day:'numeric',month:'long'})}</td><td><b>${esc(fullName(c))}</b>${c.institution?` (${esc(c.institution)})`:''}${c.thema?`<br>${esc(c.thema)}`:''}</td></tr>`).join('')}</table><script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close();};
 }
 function absentOn(d){return team().filter(p=>(p.abwesend||[]).includes(d)&&p.name);}
 
@@ -603,12 +624,12 @@ function personenHTML(){
   const order=Object.fromEntries(STATUS.map((s,i)=>[s.k,i]));
   const all=cands().sort((a,b)=>order[stKey(a.status)]-order[stKey(b.status)]||(a.name||'').localeCompare(b.name||'','de'));
   const rows=all.map(c=>`<tr data-open="${c.id}" class="r-${stKey(c.status)}">
-    <td><span class="fbar" style="background:${ST_COL[stKey(c.status)]}"></span><b>${esc(c.name)}</b></td>
+    <td><span class="fbar" style="background:${ST_COL[stKey(c.status)]}"></span><b>${esc(fullName(c))}</b>${c.institution?`<div class="muted">${esc(c.institution)}</div>`:''}</td>
     <td><select data-st="${c.id}" class="st s-${stKey(c.status)}">${STATUS.map(s=>`<option value="${s.k}" ${stKey(c.status)===s.k?'selected':''}>${s.l}</option>`).join('')}</select></td>
     <td>${esc(tname(c.anfrage))||'<span class="muted">–</span>'}</td>
-    <td>${esc(tname(c.koord))||'<span class="muted">–</span>'}</td></tr>`).join('');
+    <td>${c.logistik?esc(LOGISTIK[c.logistik]):'<span class="muted">–</span>'}</td></tr>`).join('');
   return `<div class="tools"><span class="sp"></span><button class="btn" id="add">+ Person erfassen</button></div>
-    <div class="tblwrap"><table class="tbl"><thead><tr><th>Name</th><th>Status</th><th>Angefragt von</th><th>Koordination Gast</th></tr></thead>
+    <div class="tblwrap"><table class="tbl"><thead><tr><th>Name</th><th>Status</th><th>Einladung durch</th><th>Logistik</th></tr></thead>
     <tbody>${rows||'<tr><td colspan="4" class="muted" style="padding:18px 10px">Noch keine Einträge.</td></tr>'}</tbody></table></div>`;
 }
 
@@ -695,80 +716,94 @@ $('#who').onclick=e=>{if(!e.target.closest('#logout'))return;ls.set('kolloq.code
 $('#nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;render();};
 
 /* ---------- Dialog Person ---------- */
+const LOGISTIK={ag:'Alte Geschichte',lat:'Latinistik'};
+const FINANZ=[['lag','Lehrstuhl Alte Geschichte'],['llat','Lehrstuhl Latinistik'],['ida','IDA'],['fa','Forum Antike']];
+const TITEL=['Prof. Dr.','Ass.-Prof. Dr.','PD Dr.','Dr.','Prof. em. Dr.'];
+const fullName=c=>[c.titel,c.name].filter(Boolean).join(' ');
 function openCand(id){
-  const c=id?{...state.candidates[id]}:{id:uid(),name:'',institution:'',fach:'',fachText:'',thema:'',anfrage:'',koord:'',orga:'offen',hotel:false,wunsch:[],status:'idee',termin:'',log:[],kontakt:''};
-  c.wunsch=[...(c.wunsch||[])]; c.log=[...(c.log||[])];
-  let offer=null;
+  const c=id?{...state.candidates[id]}:{id:uid(),name:'',titel:'',institution:'',fachText:'',kontakt:'',wunsch:[],termin:'',thema:'',dinner:false,hotel:false,anfrage:'',logistik:'',finanz:[],status:'idee',log:[]};
+  c.wunsch=[...(c.wunsch||[])]; c.log=[...(c.log||[])]; c.finanz=[...(c.finanz||[])]; c.moeglich=[...(c.moeglich||[])];
+  {const r0=resp(c); if(r0&&r0.answeredAt){(r0.available||[]).forEach(d=>{if(!c.moeglich.includes(d))c.moeglich.push(d);});}}
   const sel=(opts,v)=>opts.map(([k,l])=>`<option value="${k}" ${String(v)===String(k)?'selected':''}>${esc(l)}</option>`).join('');
-  const teamOpts=[['','noch offen'],...team().map(p=>[p.id,`${p.name||'(ohne Namen)'} · ${p.role}`])];
+  const tog=(k,on,l)=>`<label class="${on?'on':''}"><input type="checkbox" data-tg="${k}" ${on?'checked':''}>${l}</label>`;
   const draw=()=>{
-    const r=resp(c);
+    const r=resp(c), ans=r&&r.answeredAt;
     const usedBy=d=>cands().some(x=>x.id!==c.id&&x.termin===d&&x.status!=='abgesagt');
-    if(!offer) offer=r?.offered?[...r.offered]:ACTIVE.map(x=>x.d).filter(d=>!usedBy(d));
-    let poll;
-    if(!c.token){
-      poll=`<p style="margin:0 0 8px">Termine auswählen, die der Gast angeboten bekommt. Danach einen Link erstellen und dem Gast per Mail schicken.</p>
-        <div class="checks">${ACTIVE.map(x=>`<label class="${offer.includes(x.d)?'on':''}"><input type="checkbox" data-of="${x.d}" ${offer.includes(x.d)?'checked':''}>${fmt(x.d)}${usedBy(x.d)?' ·&nbsp;belegt':''}</label>`).join('')}</div>
-        <div style="margin-top:10px"><button class="btn dark sm" id="f-mkpoll">Umfrage-Link erstellen</button></div>`;
-    } else {
-      const ans=r&&r.answeredAt;
-      poll=`${ans?`<p style="margin:0 0 6px"><b style="color:var(--ok)">Beantwortet</b> am ${new Date(r.answeredAt).toLocaleDateString('de-CH',{day:'numeric',month:'long'})}. Möglich:</p>
-          <div class="checks">${(r.offered||[]).map(d=>`<label class="${(r.available||[]).includes(d)?'yes':''}">${fmt(d)}</label>`).join('')}</div>
-          ${r.comment?`<p style="margin:8px 0 0"><i>«${esc(r.comment)}»</i></p>`:''}`
-        :`<p style="margin:0">Noch keine Antwort. Angeboten: ${(r?.offered||[]).map(d=>fmt(d)).join(', ')||'–'}</p>`}
-        <div class="link"><input type="text" readonly value="${esc(guestLink(c.token))}" id="f-plink"><button class="btn ghost sm" id="f-copy">Kopieren</button></div>`;
-    }
+    const absOf=d=>absentOn(d).map(p=>p.name.split(' ')[0]);
+    const chips=ACTIVE.map(x=>{const on=c.wunsch.includes(x.d);const ok=ans&&(r.available||[]).includes(x.d);const ab=absOf(x.d);
+      return `<label class="dchip ${on?'on':''} ${ok?'yes':''}" title="${usedBy(x.d)?'bereits belegt':''}${ab.length?' Abwesend: '+ab.join(', '):''}"><input type="checkbox" data-w="${x.d}" ${on?'checked':''}>${fmt(x.d)}${ok?' ✓':''}${usedBy(x.d)?'<small>belegt</small>':''}${ab.length?'<small class="r">'+esc(ab.join(', '))+' weg</small>':''}</label>`;}).join('');
+    const poll=!c.token
+      ?`<button class="btn ghost sm" id="f-mkpoll" ${c.wunsch.length?'':'disabled'}>Umfrage-Link für diese Termine erstellen</button><span class="muted" style="margin-left:8px">optional</span>`
+      :`<div class="pollbox">${ans?`<b style="color:var(--ok)">Umfrage beantwortet</b> am ${new Date(r.answeredAt).toLocaleDateString('de-CH',{day:'numeric',month:'long'})}. Vom Gast gewählte Termine sind mit ✓ markiert.${r.comment?`<br><i>«${esc(r.comment)}»</i>`:''}`:'Umfrage verschickt, noch keine Antwort.'}
+          <div class="link"><input type="text" readonly value="${esc(guestLink(c.token))}" id="f-plink"><button class="btn ghost sm" id="f-copy">Link kopieren</button></div></div>`;
+    const prio=[...(ans?(r.available||[]):c.wunsch)];
+    const terminOpts=[['','noch offen'],...ACTIVE.map(x=>[x.d,fmt(x.d,{weekday:'short',day:'numeric',month:'long'})+(prio.includes(x.d)?(ans?' · vom Gast gewählt':' · angeboten'):'')+(usedBy(x.d)?' · belegt':'')])];
     $('#modal').innerHTML=`<div class="modal" id="ov"><div class="dlg" role="dialog" aria-modal="true">
-      <h2>${id?esc(c.name):'Neue Person'}</h2>
+      <div class="dhead"><h2>${id?esc(fullName(c)):'Neue Person'}</h2><select id="f-status" class="st s-${stKey(c.status)}">${sel(STATUS.map(s=>[s.k,s.l]),stKey(c.status))}</select></div>
+      <h4>Person</h4>
       <div class="grid">
-        <div><label>Name</label><input type="text" id="f-name" value="${esc(c.name)}" placeholder="Prof. Dr. …"></div>
-        <div><label>Institution / Ort</label><input type="text" id="f-inst" value="${esc(c.institution)}"></div>
-        <div><label>Fach (frei wählbar)</label><input type="text" id="f-fach" list="fachlist" value="${esc(fachLabel(c))}" placeholder="z. B. Alte Geschichte, Klassische Archäologie …"><datalist id="fachlist">${Object.values(FACH).filter(f=>f.l!=='Andere').map(f=>`<option value="${esc(f.l)}">`).join('')}</datalist></div>
-        <div><label>Status</label><select id="f-status">${sel(STATUS.map(s=>[s.k,s.l]),stKey(c.status))}</select></div>
-        <div class="full"><label>Thema / Arbeitstitel</label><input type="text" id="f-thema" value="${esc(c.thema)}"></div>
-        <div><label>Kontakt (E-Mail)</label><input type="text" id="f-kontakt" value="${esc(c.kontakt||'')}"></div>
-        <div><label>Termin</label><select id="f-termin">${sel([['','noch kein Termin'],...ACTIVE.map(x=>[x.d,fmt(x.d,{weekday:'short',day:'numeric',month:'long'})])],c.termin)}</select></div>
+        <div><label>Name</label><input type="text" id="f-name" value="${esc(c.name)}" placeholder="Vorname Nachname"></div>
+        <div><label>Titel</label><input type="text" id="f-titel" list="titellist" value="${esc(c.titel||'')}" placeholder="z. B. Prof. Dr."><datalist id="titellist">${TITEL.map(t=>`<option value="${t}">`).join('')}</datalist></div>
+        <div><label>Institution</label><input type="text" id="f-inst" value="${esc(c.institution||'')}" placeholder="z. B. Universität Basel"></div>
+        <div><label>Fach</label><input type="text" id="f-fach" list="fachlist" value="${esc(fachLabel(c))}" placeholder="frei wählbar"><datalist id="fachlist">${Object.values(FACH).filter(f=>f.l!=='Andere').map(f=>`<option value="${esc(f.l)}">`).join('')}</datalist></div>
+        <div class="full"><label>E-Mail</label><input type="text" id="f-kontakt" value="${esc(c.kontakt||'')}"></div>
+      </div>
+      <h4>Termin</h4>
+      <div class="steps">
+        <div class="step ${c.wunsch.length?'done':'cur'}"><div class="sn">${c.wunsch.length?'✓':'1'}</div><div class="sb">
+          <div class="sl">Angefragt für</div><div class="sh">Welche Donnerstage bietet ihr an?</div>
+          <div class="checks dchips">${chips}</div>
+          <div style="margin-top:10px">${poll}</div></div></div>
+        <div class="step ${!c.wunsch.length?'lock':c.moeglich.length?'done':'cur'}"><div class="sn">${c.moeglich.length?'✓':'2'}</div><div class="sb">
+          <div class="sl">Rückmeldung: passt am</div><div class="sh">${!c.wunsch.length?'Zuerst Termine anfragen.':ans?'Aus der Umfrage übernommen, bei Bedarf anpassen.':'Anklicken, welche der angefragten Termine für den Gast passen.'}</div>
+          ${c.wunsch.length?`<div class="checks dchips">${c.wunsch.map(d=>{const on=c.moeglich.includes(d);return `<label class="${on?'on yes':''}"><input type="checkbox" data-m="${d}" ${on?'checked':''}>${fmt(d)}${usedBy(d)?'<small>belegt</small>':''}</label>`;}).join('')}</div>`:''}</div></div>
+        <div class="step ${!c.moeglich.length&&!c.termin?'lock':c.termin?'done':'cur'}"><div class="sn">${c.termin?'✓':'3'}</div><div class="sb">
+          <div class="sl">Eingeteilt am</div><div class="sh">${c.moeglich.length||c.termin?'Einen der passenden Termine wählen, oder im «Programm» per Ziehen.':'Sobald Rückmeldungen da sind.'}</div>
+          ${c.moeglich.length||c.termin?`<div class="checks dchips">${[...new Set([...c.moeglich,...(c.termin?[c.termin]:[])])].sort().map(d=>`<label class="${c.termin===d?'on':''}"><input type="radio" name="tm" data-t="${d}" ${c.termin===d?'checked':''}>${fmt(d)}${usedBy(d)?'<small>belegt</small>':''}</label>`).join('')}${c.termin?`<label><input type="radio" name="tm" data-t="">offen lassen</label>`:''}</div>`:''}
+          <div class="grid" style="margin-top:12px"><div class="full"><label>Vortragstitel</label><input type="text" id="f-thema" value="${esc(c.thema||'')}" placeholder="folgt nach Absprache"></div></div></div></div>
       </div>
       <h4>Zuständigkeiten</h4>
+      <div class="checks" style="margin-bottom:14px">${tog('dinner',c.dinner,'Nachtessen erwünscht')}${tog('hotel',c.hotel,'Übernachtung nötig')}</div>
       <div class="grid">
-        <div><label>Angefragt von</label><select id="f-anfrage">${sel(teamOpts,c.anfrage)}</select></div>
-        <div><label>Koordination Gast</label><select id="f-koord">${sel(teamOpts,c.koord)}</select></div>
-        <div><label>Essen / Unterkunft über</label><select id="f-orga">${orgaOpts(c.orga)}</select></div>
-        <div><label>&nbsp;</label><div class="checks"><label class="${c.hotel?'on':''}"><input type="checkbox" id="f-hotel" ${c.hotel?'checked':''}>Übernachtung nötig</label></div></div>
+        <div><label>Einladung durch</label><select id="f-anfrage">${sel([['','noch offen'],...TEAM.map(t=>[t.id,t.name])],c.anfrage)}</select></div>
+        <div><label>Koordination Logistik durch</label><select id="f-logistik">${sel([['','noch offen'],...Object.entries(LOGISTIK)],c.logistik)}</select></div>
+        <div class="full"><label>Finanziert durch</label><div class="checks">${FINANZ.map(([k,l])=>`<label class="${c.finanz.includes(k)?'on':''}"><input type="checkbox" data-fi="${k}" ${c.finanz.includes(k)?'checked':''}>${l}</label>`).join('')}</div></div>
       </div>
-      <h4>Terminumfrage</h4>
-      <div class="pollbox">${poll}</div>
-      ${!c.token?`<h4>Wunschtermine (falls ohne Umfrage bekannt)</h4><div class="checks">${ACTIVE.map(x=>`<label class="${c.wunsch.includes(x.d)?'on':''}"><input type="checkbox" data-w="${x.d}" ${c.wunsch.includes(x.d)?'checked':''}>${fmt(x.d)}</label>`).join('')}</div>`:''}
-      <h4>Kommunikation</h4>
-      <div class="log">${c.log.length?c.log.slice().reverse().map(l=>`<div><small>${fmt(l.at.slice(0,10),{day:'numeric',month:'short',year:'numeric'})} · ${esc(l.by)}</small>${esc(l.text)}</div>`).join(''):'<div style="color:var(--muted)">Noch keine Einträge</div>'}</div>
+      <h4>Notizen / Kommunikation</h4>
+      ${c.log.length?`<div class="log">${c.log.slice().reverse().map(l=>`<div><small>${fmt(l.at.slice(0,10),{day:'numeric',month:'short',year:'numeric'})} · ${esc(l.by)}</small>${esc(l.text)}</div>`).join('')}</div>`:''}
       <div class="logadd"><input type="text" id="f-log" placeholder="z. B. Anfrage per Mail verschickt"><button class="btn ghost" id="f-logadd">Eintragen</button></div>
       ${c.updatedBy?`<div class="footer-meta">Zuletzt geändert von ${esc(c.updatedBy)}, ${new Date(c.updatedAt).toLocaleString('de-CH',{dateStyle:'medium',timeStyle:'short'})}</div>`:''}
       <div class="actions">
         <div>${id?`<button class="btn danger" id="f-del">Löschen</button>`:''}</div>
         <div><button class="btn ghost" id="f-cancel">Abbrechen</button> <button class="btn" id="f-save">Speichern</button></div>
       </div></div></div>`;
-    const read=()=>{c.name=$('#f-name').value.trim();c.institution=$('#f-inst').value.trim();c.fachText=$('#f-fach').value.trim();c.status=$('#f-status').value;c.thema=$('#f-thema').value.trim();c.anfrage=$('#f-anfrage').value;c.koord=$('#f-koord').value;c.orga=$('#f-orga').value;c.kontakt=$('#f-kontakt').value.trim();c.termin=$('#f-termin').value;c.hotel=$('#f-hotel').checked;};
-    document.querySelectorAll('[data-w]').forEach(w=>w.onchange=()=>{read();c.wunsch=w.checked?[...c.wunsch,w.dataset.w]:c.wunsch.filter(x=>x!==w.dataset.w);draw();});
-    document.querySelectorAll('[data-of]').forEach(w=>w.onchange=()=>{read();offer=w.checked?[...offer,w.dataset.of]:offer.filter(x=>x!==w.dataset.of);draw();});
+    const read=()=>{c.name=$('#f-name').value.trim();c.titel=$('#f-titel').value.trim();c.institution=$('#f-inst').value.trim();c.fachText=$('#f-fach').value.trim();c.kontakt=$('#f-kontakt').value.trim();
+      c.status=$('#f-status').value;c.thema=$('#f-thema').value.trim();c.anfrage=$('#f-anfrage').value;c.logistik=$('#f-logistik').value;};
+    $('#f-status').onchange=()=>{read();draw();};
+    document.querySelectorAll('[data-w]').forEach(w=>w.onchange=()=>{read();c.wunsch=w.checked?ACTIVE.map(x=>x.d).filter(d=>d===w.dataset.w||c.wunsch.includes(d)):c.wunsch.filter(x=>x!==w.dataset.w);c.moeglich=c.moeglich.filter(d=>c.wunsch.includes(d));if(c.wunsch.length&&stKey(c.status)==='idee')c.status='angefragt';draw();});
+    const bump=(to,from)=>{if(from.includes(stKey(c.status)))c.status=to;};
+    document.querySelectorAll('[data-m]').forEach(w=>w.onchange=()=>{read();c.moeglich=w.checked?ACTIVE.map(x=>x.d).filter(d=>d===w.dataset.m||c.moeglich.includes(d)):c.moeglich.filter(x=>x!==w.dataset.m);
+      if(c.moeglich.length)bump('zugesagt',['idee','angefragt','haengig']);if(c.termin&&!c.moeglich.includes(c.termin)){}draw();});
+    document.querySelectorAll('[data-t]').forEach(w=>w.onchange=()=>{read();c.termin=w.dataset.t;if(c.termin)bump('zugesagt',['idee','angefragt','haengig']);draw();});
+    document.querySelectorAll('[data-tg]').forEach(w=>w.onchange=()=>{read();c[w.dataset.tg]=w.checked;draw();});
+    document.querySelectorAll('[data-fi]').forEach(w=>w.onchange=()=>{read();c.finanz=w.checked?[...c.finanz,w.dataset.fi]:c.finanz.filter(x=>x!==w.dataset.fi);draw();});
     const mk=$('#f-mkpoll'); if(mk) mk.onclick=async()=>{
-      read(); if(!c.name){$('#f-name').focus();return;}
-      if(!offer.length) return;
+      read(); if(!c.name){$('#f-name').focus();return;} if(!c.wunsch.length) return;
       c.token=token();
-      const sorted=ACTIVE.map(x=>x.d).filter(d=>offer.includes(d));
-      await store.saveResponse(c.token,{name:c.name,offered:sorted,available:[],createdAt:new Date().toISOString()});
-      state.responses[c.token]={name:c.name,offered:sorted,available:[]};
-      store.watchResponse(c.token);
+      const v={name:fullName(c),offered:[...c.wunsch],available:[],createdAt:new Date().toISOString()};
+      await store.saveResponse(c.token,v); state.responses[c.token]=v; store.watchResponse(c.token);
       c.log.push({at:new Date().toISOString(),by:me,text:'Terminumfrage erstellt'});
-      store.saveCandidate(stamp(c));
-      draw();
+      if(stKey(c.status)==='idee') c.status='angefragt';
+      store.saveCandidate(stamp(c)); draw();
     };
     const cp=$('#f-copy'); if(cp) cp.onclick=()=>{const i=$('#f-plink');i.select();try{navigator.clipboard.writeText(i.value);}catch(e){document.execCommand('copy');}cp.textContent='Kopiert ✓';};
-    $('#f-hotel').onchange=()=>{read();draw();};
     $('#f-logadd').onclick=()=>{const t=$('#f-log').value.trim();if(!t)return;read();c.log.push({at:new Date().toISOString(),by:me,text:t});draw();};
     $('#f-log').onkeydown=e=>{if(e.key==='Enter')$('#f-logadd').click();};
     $('#f-cancel').onclick=close;
     $('#ov').onclick=e=>{if(e.target.id==='ov')close();};
-    $('#f-save').onclick=()=>{read();if(!c.name){$('#f-name').focus();return;}store.saveCandidate(stamp(c));close();};
+    $('#f-save').onclick=()=>{read();if(!c.name){$('#f-name').focus();return;}
+      if(c.token){const rr=resp(c);const off=rr&&rr.offered||[];if(off.join()!==c.wunsch.join()||(rr&&rr.name)!==fullName(c)){store.saveResponse(c.token,{offered:[...c.wunsch],name:fullName(c)});}}
+      store.saveCandidate(stamp(c));close();};
     const del=$('#f-del'); if(del) del.onclick=()=>{
       del.outerHTML=`<span style="font-size:13px">Wirklich löschen? <button class="btn danger" id="f-del2">Ja, löschen</button></span>`;
       $('#f-del2').onclick=()=>{store.deleteCandidate(id);close();};
