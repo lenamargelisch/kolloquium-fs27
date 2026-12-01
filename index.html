@@ -500,14 +500,17 @@ function absenceHTML(){
 /* Externe Veranstaltungen (gespeichert als slots/ev_<id>) */
 const events=()=>Object.entries(state.slots||{}).filter(([k])=>k.startsWith('ev_')).map(([,v])=>v).filter(e=>e&&e.datum).sort((a,b)=>a.datum.localeCompare(b.datum));
 const thuOf=iso=>{const t=new Date(iso+'T12:00');const wd=(t.getDay()+6)%7;t.setDate(t.getDate()+(3-wd));const p=n=>String(n).padStart(2,'0');return `${t.getFullYear()}-${p(t.getMonth()+1)}-${p(t.getDate())}`;};
-const extOf=d=>events().filter(e=>thuOf(e.datum)===d);
+const evEnd=e=>(e.bis&&e.bis>e.datum)?e.bis:e.datum;
+const extOf=d=>events().filter(e=>thuOf(e.datum)<=d&&d<=thuOf(evEnd(e)));
+const evDate=(e,long)=>{const o={weekday:'short',day:'numeric',month:long?'long':'short'};const b=evEnd(e);if(b===e.datum)return fmt(e.datum,o);
+  const sameM=e.datum.slice(0,7)===b.slice(0,7);return (sameM?fmt(e.datum,{weekday:'short',day:'numeric'}):fmt(e.datum,o))+' – '+fmt(b,o);};
 const cancelled=d=>extOf(d).some(e=>e.ausfall);
 const abtLabel=k=>k==='andere'?'Andere':(FACH[k]?FACH[k].l:'');
 function eventsHTML(){
   const ev=events();
   return `<div class="ptools"><p>Exkursionen, Tagungen und andere Veranstaltungen, die ins Semesterprogramm gehören. Sie erscheinen automatisch im Semesterkalender in der jeweiligen Woche.</p><button class="btn" id="addev2">+ Veranstaltung erfassen</button></div>
   <div class="tblwrap"><table class="tbl"><thead><tr><th>Datum</th><th>Veranstaltung</th><th>Abteilung</th><th>PDF</th></tr></thead><tbody>
-  ${ev.map(e=>`<tr data-ev="${e.id}"><td style="white-space:nowrap"><span class="fbar" style="background:#2F5E8C"></span><b>${fmt(e.datum,{weekday:'short',day:'numeric',month:'long'})}</b></td>
+  ${ev.map(e=>`<tr data-ev="${e.id}"><td style="white-space:nowrap"><span class="fbar" style="background:#2F5E8C"></span><b>${evDate(e,true)}</b></td>
     <td><b>${esc(e.titel)}</b>${e.ort?`<div class="muted">${esc(e.ort)}</div>`:''}${e.ausfall?'<div class="muted" style="color:#a8620a">Kolloquium entfällt in dieser Woche</div>':''}</td>
     <td>${esc(abtLabel(e.abteilung))||'–'}</td>
     <td>${e.link?`<a class="btn ghost sm" data-link="1" href="${esc(e.link)}" target="_blank" rel="noopener">PDF öffnen</a>`:'<span class="muted">–</span>'}</td></tr>`).join('')||'<tr><td colspan="4" class="muted" style="padding:18px 10px">Noch keine Veranstaltungen erfasst.</td></tr>'}
@@ -517,24 +520,25 @@ function openEvent(id){
   const e=id?{...state.slots['ev_'+id]}:{id:uid(),titel:'',datum:'',abteilung:'',ort:'',link:'',ausfall:false};
   const draw=()=>{
   const abtOpts=`<option value="">bitte wählen</option>`+FACH_GROUPS.map(([g,a])=>`<optgroup label="${g}">${a.filter(([k])=>k!=='and').map(([k,l])=>`<option value="${k}" ${e.abteilung===k?'selected':''}>${l}</option>`).join('')}</optgroup>`).join('')+`<option value="andere" ${e.abteilung==='andere'?'selected':''}>Andere</option>`;
-    const wk=e.datum?thuOf(e.datum):'';const inSem=DATES.some(x=>x.d===wk);
+    const wk=e.datum?thuOf(e.datum):'';const inSem=e.datum&&DATES.some(x=>x.d>=wk&&x.d<=thuOf(evEnd(e)));
     const busy=wk&&e.ausfall?cands().filter(c=>c.termin===wk&&c.status!=='abgesagt'):[];
     $('#modal').innerHTML=`<div class="modal" id="ov"><div class="dlg" role="dialog" aria-modal="true">
       <h2>${id?esc(e.titel):'Neue Veranstaltung'}</h2>
       <div class="grid">
         <div class="full"><label>Titel der Veranstaltung</label><input type="text" id="e-titel" value="${esc(e.titel)}" placeholder="z. B. Exkursion Antikenmuseum Basel"></div>
-        <div><label>Datum</label><input type="date" id="e-datum" value="${esc(e.datum)}" min="2027-02-15" max="2027-06-13"></div>
+        <div><label>Datum von</label><input type="date" id="e-datum" value="${esc(e.datum)}" min="2027-02-01" max="2027-06-30"></div>
+        <div><label>bis (bei mehreren Tagen)</label><input type="date" id="e-bis" value="${esc(e.bis||'')}" min="2027-02-01" max="2027-06-30"></div>
         <div><label>Abteilung</label><select id="e-abt">${abtOpts}</select></div>
         <div><label>Ort</label><input type="text" id="e-ort" value="${esc(e.ort||'')}" placeholder="optional"></div>
         <div><label>Link zum PDF</label><input type="text" id="e-link" value="${esc(e.link||'')}" placeholder="Freigabelink, z. B. Google Drive"></div>
-        <div class="full"><div class="checks"><label class="${e.ausfall?'on':''}"><input type="checkbox" id="e-aus" ${e.ausfall?'checked':''}>Kolloquium entfällt in dieser Woche</label></div>
+        <div class="full"><div class="checks"><label class="${e.ausfall?'on':''}"><input type="checkbox" id="e-aus" ${e.ausfall?'checked':''}>Kolloquium entfällt in dieser Woche bzw. in diesen Wochen</label></div>
           ${e.datum&&!inSem?'<p class="muted" style="margin:6px 0 0">Das Datum liegt ausserhalb der Vorlesungszeit und erscheint nur in der Liste.</p>':''}
           ${busy.length?`<p style="color:#a8620a;font-size:13px;margin:6px 0 0">Achtung: Am ${fmt(wk,{day:'numeric',month:'long'})} ist bereits ${busy.map(c=>esc(c.name)).join(', ')} eingeteilt.</p>`:''}</div>
       </div>
       ${e.link?`<p style="margin:14px 0 0"><a href="${esc(e.link)}" target="_blank" rel="noopener">PDF öffnen ↗</a></p>`:''}
       <div class="actions"><div>${id?'<button class="btn danger" id="e-del">Löschen</button>':''}</div><div><button class="btn ghost" id="e-x">Abbrechen</button> <button class="btn" id="e-save">Speichern</button></div></div>
     </div></div>`;
-    const read=()=>{e.titel=$('#e-titel').value.trim();e.datum=$('#e-datum').value;e.abteilung=$('#e-abt').value;e.ort=$('#e-ort').value.trim();e.link=$('#e-link').value.trim();e.ausfall=$('#e-aus').checked;};
+    const read=()=>{e.titel=$('#e-titel').value.trim();e.datum=$('#e-datum').value;e.bis=$('#e-bis').value;if(e.bis&&e.bis<=e.datum)e.bis='';e.abteilung=$('#e-abt').value;e.ort=$('#e-ort').value.trim();e.link=$('#e-link').value.trim();e.ausfall=$('#e-aus').checked;};
     $('#e-aus').onchange=()=>{read();draw();};
     $('#e-x').onclick=close; $('#ov').onclick=ev=>{if(ev.target.id==='ov')close();};
     $('#e-save').onclick=()=>{read();if(!e.titel){$('#e-titel').focus();return;}if(!e.datum){$('#e-datum').focus();return;}
@@ -565,16 +569,16 @@ function planungHTML(){
     ${pc?`<div class="pickbar">«${esc(pc.name)}» ausgewählt · Datum anklicken <button class="btn ghost sm" id="pk-info">Details</button> <button class="btn ghost sm" id="pk-x">Abbrechen</button></div>`:''}
     <div class="plan2">
       <div class="side"><aside class="pool" data-pool="1"><h3>Noch ohne Termin <span>${pool.length}</span></h3>${pool.map(chip).join('')||'<p class="muted">Alle eingeteilt.</p>'}<button class="btn ghost sm" id="add2" style="margin-top:8px">+ Person erfassen</button></aside>
-      <aside class="evbox"><h3>Externe Veranstaltungen <span>${events().length}</span></h3>${events().map(e=>`<div class="evchip" data-ev="${e.id}"><b>${esc(e.titel)}</b><span>${[fmt(e.datum,{weekday:'short',day:'numeric',month:'short'}),esc(abtLabel(e.abteilung)),e.ausfall?'Kolloquium entfällt':''].filter(Boolean).join(' · ')}</span></div>`).join('')||'<p class="muted" style="margin:0 0 6px">Noch keine.</p>'}<button class="btn ghost sm" id="addev" style="margin-top:6px">+ Veranstaltung</button></aside></div>
+      <aside class="evbox"><h3>Externe Veranstaltungen <span>${events().length}</span></h3>${events().map(e=>`<div class="evchip" data-ev="${e.id}"><b>${esc(e.titel)}</b><span>${[evDate(e),esc(abtLabel(e.abteilung)),e.ausfall?'Kolloquium entfällt':''].filter(Boolean).join(' · ')}</span></div>`).join('')||'<p class="muted" style="margin:0 0 6px">Noch keine.</p>'}<button class="btn ghost sm" id="addev" style="margin-top:6px">+ Veranstaltung</button></aside></div>
       <div class="cal c4">`+DATES.map(x=>{
-        if(x.off) return `<div class="tile off">${tileHead(x)}<div class="mini">${x.off}</div>${extOf(x.d).map(e=>`<div class="ext" data-ev="${e.id}"><div class="n">${esc(e.titel)}</div><div class="t">${fmt(e.datum,{weekday:'short',day:'numeric',month:'short'})}</div></div>`).join('')}</div>`;
+        if(x.off) return `<div class="tile off">${tileHead(x)}<div class="mini">${x.off}</div>${extOf(x.d).map(e=>`<div class="ext" data-ev="${e.id}"><div class="n">${esc(e.titel)}</div><div class="t">${evDate(e)}</div></div>`).join('')}</div>`;
         const here=all.filter(c=>c.termin===x.d);
         const wish=pool.filter(c=>avail(c).includes(x.d));
         const abs=absentOn(x.d);
         const note=(state.slots[x.d]||{}).note||'';
         const evs=extOf(x.d), off=cancelled(x.d);
         return `<div class="tile drop ${off?'cancel':cls(x.d)}" data-drop="${x.d}">${tileHead(x)}
-          ${evs.map(e=>`<div class="ext" data-ev="${e.id}"><div class="n">${esc(e.titel||'Externe Veranstaltung')}</div><div class="t">${[e.datum!==x.d?fmt(e.datum,{weekday:'short',day:'numeric',month:'short'}):'',esc(abtLabel(e.abteilung)),e.ausfall?'<b>Kolloquium entfällt</b>':''].filter(Boolean).join(' · ')}</div></div>`).join('')}
+          ${evs.map(e=>`<div class="ext" data-ev="${e.id}"><div class="n">${esc(e.titel||'Externe Veranstaltung')}</div><div class="t">${[(e.datum!==x.d||evEnd(e)!==x.d)?evDate(e):'',esc(abtLabel(e.abteilung)),e.ausfall?'<b>Kolloquium entfällt</b>':''].filter(Boolean).join(' · ')}</div></div>`).join('')}
           ${x.hint?`<div class="hint">${x.hint}</div>`:''}
           ${here.map(c=>`<div class="sp2 dr" draggable="true" data-chip="${c.id}" style="--c:${ST_COL[stKey(c.status)]}"><div class="n">${esc(c.name)}</div><div class="t">${STATUS.find(s=>s.k===stKey(c.status)).l}</div></div>`).join('')}
           ${wish.length&&!off?`<div class="mini">Möglich: ${wish.map(c=>esc(c.name)).join(', ')}</div>`:''}
@@ -616,19 +620,19 @@ function programEntries(){
 function openProgramList(){
   const rows=programEntries();
   const line=r=>r.kind==='talk'?{t:fullName(r.c)+(r.c.institution?` (${r.c.institution})`:''),s:r.c.thema||'',st:STATUS.find(s=>s.k===stKey(r.c.status)).l}
-    :{t:r.ex.titel||'Externe Veranstaltung',s:[abtLabel(r.ex.abteilung),r.ex.ort,r.ex.ausfall?'Kolloquium entfällt in dieser Woche':''].filter(Boolean).join(' · '),st:''};
+    :{t:r.ex.titel||'Externe Veranstaltung',s:[abtLabel(r.ex.abteilung),r.ex.ort,r.ex.ausfall?(thuOf(r.ex.datum)!==thuOf(evEnd(r.ex))?'Kolloquium entfällt in diesen Wochen':'Kolloquium entfällt in dieser Woche'):''].filter(Boolean).join(' · '),st:''};
   const dl=d=>fmt(d,{weekday:'short',day:'numeric',month:'long'});
   $('#modal').innerHTML=`<div class="modal" id="ov"><div class="dlg" role="dialog" aria-modal="true">
     <h2>Programm FS 2027</h2>
-    <table class="plan">${rows.map(r=>{const l=line(r);return `<tr><td style="width:auto;white-space:nowrap"><b>${dl(r.d)}</b></td><td>${r.kind==='ext'?'<i>':'<b>'}${esc(l.t)}${r.kind==='ext'?'</i>':'</b>'}${l.s?`<br><span class="muted">${esc(l.s)}</span>`:''}</td><td>${r.kind==='talk'?statusPill(r.c.status):''}</td></tr>`;}).join('')||'<tr><td>Noch keine Termine eingeteilt.</td></tr>'}</table>
+    <table class="plan">${rows.map(r=>{const l=line(r);return `<tr><td style="width:auto;white-space:nowrap"><b>${r.kind==='ext'?evDate(r.ex,true):dl(r.d)}</b></td><td>${r.kind==='ext'?'<i>':'<b>'}${esc(l.t)}${r.kind==='ext'?'</i>':'</b>'}${l.s?`<br><span class="muted">${esc(l.s)}</span>`:''}</td><td>${r.kind==='talk'?statusPill(r.c.status):''}</td></tr>`;}).join('')||'<tr><td>Noch keine Termine eingeteilt.</td></tr>'}</table>
     <div class="actions"><button class="btn ghost" id="pl-x">Schliessen</button><div><button class="btn ghost" id="pl-csv">Als Excel (CSV)</button> <button class="btn" id="pl-print">Drucken / PDF</button></div></div>
   </div></div>`;
   $('#pl-x').onclick=close; $('#ov').onclick=e=>{if(e.target.id==='ov')close();};
   $('#pl-csv').onclick=()=>{const head=['Datum','Programmpunkt','Details','Status'];
-    const csv='﻿'+[head,...rows.map(r=>{const l=line(r);return [fmt(r.d,{day:'2-digit',month:'2-digit',year:'numeric'}),l.t,l.s,l.st];})].map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(';')).join('\n');
+    const csv='﻿'+[head,...rows.map(r=>{const l=line(r);const f=d=>fmt(d,{day:'2-digit',month:'2-digit',year:'numeric'});return [r.kind==='ext'&&evEnd(r.ex)!==r.ex.datum?f(r.ex.datum)+' – '+f(evEnd(r.ex)):f(r.d),l.t,l.s,l.st];})].map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(';')).join('\n');
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='Programm_Kolloquium_FS2027.csv';a.click();};
   $('#pl-print').onclick=()=>{const w=window.open('','_blank');if(!w)return;
-    w.document.write(`<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Programm Althistorisches Kolloquium FS 2027</title><style>body{font-family:Frutiger,'Source Sans 3',Arial,sans-serif;margin:40px;color:#1a1a1a}h1{color:#E3001B;font-size:24px;margin:0}p.s{color:#E3001B;margin:4px 0 24px}table{width:100%;border-collapse:collapse}td{padding:10px 8px;border-top:1px solid #1a1a1a;vertical-align:top;font-size:14px}td:first-child{width:130px;font-weight:600}.x{font-style:italic}</style></head><body><h1>Althistorisches Kolloquium FS 2027</h1><p class="s">Donnerstags, 16.15–18.00 Uhr · Universität Bern</p><table>${rows.map(r=>{const l=line(r);return `<tr><td>${fmt(r.d,{weekday:'short',day:'numeric',month:'long'})}</td><td class="${r.kind==='ext'?'x':''}"><b>${esc(l.t)}</b>${l.s?`<br>${esc(l.s)}`:''}</td></tr>`;}).join('')}</table><script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close();};
+    w.document.write(`<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Programm Althistorisches Kolloquium FS 2027</title><style>body{font-family:Frutiger,'Source Sans 3',Arial,sans-serif;margin:40px;color:#1a1a1a}h1{color:#E3001B;font-size:24px;margin:0}p.s{color:#E3001B;margin:4px 0 24px}table{width:100%;border-collapse:collapse}td{padding:10px 8px;border-top:1px solid #1a1a1a;vertical-align:top;font-size:14px}td:first-child{width:130px;font-weight:600}.x{font-style:italic}</style></head><body><h1>Althistorisches Kolloquium FS 2027</h1><p class="s">Donnerstags, 16.15–18.00 Uhr · Universität Bern</p><table>${rows.map(r=>{const l=line(r);return `<tr><td>${r.kind==='ext'?evDate(r.ex,true):fmt(r.d,{weekday:'short',day:'numeric',month:'long'})}</td><td class="${r.kind==='ext'?'x':''}"><b>${esc(l.t)}</b>${l.s?`<br>${esc(l.s)}`:''}</td></tr>`;}).join('')}</table><script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close();};
 }
 function absentOn(d){return team().filter(p=>(p.abwesend||[]).includes(d)&&p.name);}
 
