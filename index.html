@@ -124,7 +124,12 @@ nav button.on{color:var(--ink);border-bottom-color:var(--red)}
 
 /* Planung */
 .plan2{display:grid;grid-template-columns:250px minmax(0,1fr);gap:14px;align-items:start;margin-bottom:40px}
-.pool{background:#ebe7e1;padding:12px;position:sticky;top:10px;max-height:calc(100vh - 20px);overflow-y:auto}
+.side{display:flex;flex-direction:column;gap:12px;position:sticky;top:10px;max-height:calc(100vh - 20px);overflow-y:auto}
+.pool{background:#ebe7e1;padding:12px}
+.evbox{background:#e3e8f1;padding:12px}
+.evbox h3{margin:0 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:1.2px;display:flex;justify-content:space-between}
+.evchip{background:#fff;border-left:4px solid #2F5E8C;padding:7px 10px;margin-bottom:6px;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.evchip b{display:block;font-size:14px;overflow-wrap:anywhere}.evchip span{font-size:11.5px;color:var(--muted)}
 .pool.over{outline:2px dashed var(--red);outline-offset:-4px}
 .pool h3{margin:0 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:1.2px;display:flex;justify-content:space-between}
 .chip{background:#fff;border-left:4px solid var(--c);padding:7px 10px;margin-bottom:6px;cursor:grab;box-shadow:0 1px 2px rgba(0,0,0,.06);user-select:none}
@@ -179,7 +184,8 @@ nav button.on{color:var(--ink);border-bottom-color:var(--red)}
 .step .sh{font-size:12.5px;color:var(--muted);margin:2px 0 8px}
 .dchips input[type=radio]{display:none}
 /* Externe Termine */
-.tile .ext{background:#eef1f7;border-left:4px solid #2F5E8C;padding:5px 8px;font-size:12px;line-height:1.35}
+.tile .ext{background:#e3e8f1;border-left:4px solid #2F5E8C;padding:5px 8px;font-size:13px;line-height:1.3;cursor:pointer}
+.tile .ext .n{font-weight:600;overflow-wrap:anywhere}.tile .ext .t{color:var(--muted);font-size:12px}
 .tile .ext span{color:var(--muted)}
 .tile.cancel{background:transparent;border-style:dashed}
 .tile.cancel .td b{color:var(--muted)}
@@ -263,7 +269,7 @@ textarea{min-height:60px;resize:vertical}
   .stats{grid-template-columns:repeat(2,1fr)}
   .cal,.cal.c4{grid-template-columns:repeat(2,minmax(0,1fr))}
   .plan2{grid-template-columns:1fr}
-  .pool{position:static;max-height:none}
+  .side{position:static;max-height:none}
   .board{grid-template-columns:repeat(5,82vw);scroll-snap-type:x mandatory}
   .col{scroll-snap-align:start}
   .grid{grid-template-columns:1fr}
@@ -295,7 +301,8 @@ textarea{min-height:60px;resize:vertical}
       <nav id="nav">
         <button data-v="abwesend">Abwesenheiten</button>
         <button data-v="personen">Kandidat:innen</button>
-        <button data-v="programm" class="on">Programm</button>
+        <button data-v="programm" class="on">Semesterkalender</button>
+        <button data-v="extern">Externe Veranstaltungen</button>
       </nav>
       <div class="who" id="who"></div>
     </div>
@@ -380,6 +387,7 @@ function localStore(){
     saveCandidate(c){state.candidates[c.id]=c;persist();},
     deleteCandidate(id){delete state.candidates[id];persist();},
     saveSlot(d,v){state.slots[d]=v;persist();},
+    deleteSlot(d){delete state.slots[d];persist();},
     saveMeta(m){state.meta=m;persist();},
     saveResponse(t,v){state.responses[t]={...(state.responses[t]||{}),...v};persist();},
     watchResponse(){},
@@ -398,6 +406,7 @@ async function firebaseStore(board){
     deleteCandidate:id=>F.deleteDoc(doc('candidates',id)).catch(fail),
     saveSlot:(d,v)=>F.setDoc(doc('slots',d),v).catch(fail),
     saveMeta:m=>F.setDoc(doc('meta','main'),m).catch(fail),
+    deleteSlot:d=>F.deleteDoc(doc('slots',d)).catch(fail),
     saveResponse:(t,v)=>F.setDoc(F.doc(db,'responses',t),v,{merge:true}).catch(fail),
     watchResponse(t){if(!t||watched.has(t))return;watched.add(t);
       F.onSnapshot(F.doc(db,'responses',t),d=>{if(d.exists()){state.responses[t]=d.data();render();}},e=>console.warn(e));}
@@ -441,7 +450,7 @@ function render(){
   if(!me || (LIVE && !code)){app.innerHTML=gateHTML();bindGate();return;}
   let h='<div style="height:22px"></div>';
   if(!LIVE) h+=`<div class="banner"><b>Demo-Modus:</b> Einträge werden nur in diesem Browser gespeichert.</div>`;
-  h+= view==='abwesend'?absenceHTML(): view==='personen'?personenHTML(): planungHTML();
+  h+= view==='abwesend'?absenceHTML(): view==='personen'?personenHTML(): view==='extern'?eventsHTML(): planungHTML();
   app.innerHTML=h;
   bind();
   if(slotRedraw&&$('#modal').innerHTML) slotRedraw();
@@ -488,12 +497,53 @@ function absenceHTML(){
     <div class="tblwrap"><table class="abst"><thead><tr><th></th>${ACTIVE.map(x=>`<th>${fmt(x.d,{day:'numeric',month:'numeric'})}${x.hint?'<i title="'+esc(x.hint)+'">*</i>':''}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>
     <p class="muted" style="margin:-28px 0 40px">* ${DATES.filter(x=>x.hint).map(x=>fmt(x.d,{day:'numeric',month:'numeric'})+': '+x.hint).join(' · ')}</p>`;
 }
-/* Externe Termine */
-const EXT_ART={exkursion:'Exkursion',tagung:'Tagung / Workshop',vortrag:'Vortrag extern',andere:'Anderer Anlass'};
-const extOf=d=>(state.slots[d]||{}).extern||null;
-const cancelled=d=>{const e=extOf(d);return !!(e&&e.ausfall);};
-const weekDays=d=>{const t=new Date(d+'T12:00');return [-3,-2,-1,0,1,2,3].map(o=>{const x=new Date(t);x.setDate(t.getDate()+o);return x.toISOString().slice(0,10);});};
-const readExt=()=>({art:$('#x-art').value,datum:$('#x-datum').value,titel:$('#x-titel').value.trim(),ort:$('#x-ort').value.trim(),ausfall:$('#x-ausfall').checked});
+/* Externe Veranstaltungen (gespeichert als slots/ev_<id>) */
+const events=()=>Object.entries(state.slots||{}).filter(([k])=>k.startsWith('ev_')).map(([,v])=>v).filter(e=>e&&e.datum).sort((a,b)=>a.datum.localeCompare(b.datum));
+const thuOf=iso=>{const t=new Date(iso+'T12:00');const wd=(t.getDay()+6)%7;t.setDate(t.getDate()+(3-wd));const p=n=>String(n).padStart(2,'0');return `${t.getFullYear()}-${p(t.getMonth()+1)}-${p(t.getDate())}`;};
+const extOf=d=>events().filter(e=>thuOf(e.datum)===d);
+const cancelled=d=>extOf(d).some(e=>e.ausfall);
+const abtLabel=k=>k==='andere'?'Andere':(FACH[k]?FACH[k].l:'');
+function eventsHTML(){
+  const ev=events();
+  return `<div class="ptools"><p>Exkursionen, Tagungen und andere Veranstaltungen, die ins Semesterprogramm gehören. Sie erscheinen automatisch im Semesterkalender in der jeweiligen Woche.</p><button class="btn" id="addev2">+ Veranstaltung erfassen</button></div>
+  <div class="tblwrap"><table class="tbl"><thead><tr><th>Datum</th><th>Veranstaltung</th><th>Abteilung</th><th>PDF</th></tr></thead><tbody>
+  ${ev.map(e=>`<tr data-ev="${e.id}"><td style="white-space:nowrap"><span class="fbar" style="background:#2F5E8C"></span><b>${fmt(e.datum,{weekday:'short',day:'numeric',month:'long'})}</b></td>
+    <td><b>${esc(e.titel)}</b>${e.ort?`<div class="muted">${esc(e.ort)}</div>`:''}${e.ausfall?'<div class="muted" style="color:#a8620a">Kolloquium entfällt in dieser Woche</div>':''}</td>
+    <td>${esc(abtLabel(e.abteilung))||'–'}</td>
+    <td>${e.link?`<a class="btn ghost sm" data-link="1" href="${esc(e.link)}" target="_blank" rel="noopener">PDF öffnen</a>`:'<span class="muted">–</span>'}</td></tr>`).join('')||'<tr><td colspan="4" class="muted" style="padding:18px 10px">Noch keine Veranstaltungen erfasst.</td></tr>'}
+  </tbody></table></div>`;
+}
+function openEvent(id){
+  const e=id?{...state.slots['ev_'+id]}:{id:uid(),titel:'',datum:'',abteilung:'',ort:'',link:'',ausfall:false};
+  const draw=()=>{
+  const abtOpts=`<option value="">bitte wählen</option>`+FACH_GROUPS.map(([g,a])=>`<optgroup label="${g}">${a.filter(([k])=>k!=='and').map(([k,l])=>`<option value="${k}" ${e.abteilung===k?'selected':''}>${l}</option>`).join('')}</optgroup>`).join('')+`<option value="andere" ${e.abteilung==='andere'?'selected':''}>Andere</option>`;
+    const wk=e.datum?thuOf(e.datum):'';const inSem=DATES.some(x=>x.d===wk);
+    const busy=wk&&e.ausfall?cands().filter(c=>c.termin===wk&&c.status!=='abgesagt'):[];
+    $('#modal').innerHTML=`<div class="modal" id="ov"><div class="dlg" role="dialog" aria-modal="true">
+      <h2>${id?esc(e.titel):'Neue Veranstaltung'}</h2>
+      <div class="grid">
+        <div class="full"><label>Titel der Veranstaltung</label><input type="text" id="e-titel" value="${esc(e.titel)}" placeholder="z. B. Exkursion Antikenmuseum Basel"></div>
+        <div><label>Datum</label><input type="date" id="e-datum" value="${esc(e.datum)}" min="2027-02-15" max="2027-06-13"></div>
+        <div><label>Abteilung</label><select id="e-abt">${abtOpts}</select></div>
+        <div><label>Ort</label><input type="text" id="e-ort" value="${esc(e.ort||'')}" placeholder="optional"></div>
+        <div><label>Link zum PDF</label><input type="text" id="e-link" value="${esc(e.link||'')}" placeholder="Freigabelink, z. B. Google Drive"></div>
+        <div class="full"><div class="checks"><label class="${e.ausfall?'on':''}"><input type="checkbox" id="e-aus" ${e.ausfall?'checked':''}>Kolloquium entfällt in dieser Woche</label></div>
+          ${e.datum&&!inSem?'<p class="muted" style="margin:6px 0 0">Das Datum liegt ausserhalb der Vorlesungszeit und erscheint nur in der Liste.</p>':''}
+          ${busy.length?`<p style="color:#a8620a;font-size:13px;margin:6px 0 0">Achtung: Am ${fmt(wk,{day:'numeric',month:'long'})} ist bereits ${busy.map(c=>esc(c.name)).join(', ')} eingeteilt.</p>`:''}</div>
+      </div>
+      ${e.link?`<p style="margin:14px 0 0"><a href="${esc(e.link)}" target="_blank" rel="noopener">PDF öffnen ↗</a></p>`:''}
+      <div class="actions"><div>${id?'<button class="btn danger" id="e-del">Löschen</button>':''}</div><div><button class="btn ghost" id="e-x">Abbrechen</button> <button class="btn" id="e-save">Speichern</button></div></div>
+    </div></div>`;
+    const read=()=>{e.titel=$('#e-titel').value.trim();e.datum=$('#e-datum').value;e.abteilung=$('#e-abt').value;e.ort=$('#e-ort').value.trim();e.link=$('#e-link').value.trim();e.ausfall=$('#e-aus').checked;};
+    $('#e-aus').onchange=()=>{read();draw();};
+    $('#e-x').onclick=close; $('#ov').onclick=ev=>{if(ev.target.id==='ov')close();};
+    $('#e-save').onclick=()=>{read();if(!e.titel){$('#e-titel').focus();return;}if(!e.datum){$('#e-datum').focus();return;}
+      if(e.link&&!/^https?:\/\//i.test(e.link))e.link='https://'+e.link;
+      store.saveSlot('ev_'+e.id,{...e,updatedBy:me,updatedAt:new Date().toISOString()});close();};
+    const del=$('#e-del'); if(del) del.onclick=()=>{del.outerHTML=`<span style="font-size:13px">Wirklich löschen? <button class="btn danger" id="e-del2">Ja, löschen</button></span>`;$('#e-del2').onclick=()=>{store.deleteSlot('ev_'+e.id);close();};};
+  };
+  draw();
+}
 /* Planung: Werkbank */
 const LEAD=['fcu','sr','rs'];
 const leadAway=d=>team().some(t=>LEAD.includes(t.id)&&(t.abwesend||[]).includes(d));
@@ -510,26 +560,27 @@ function planungHTML(){
     return `<div class="chip ${picked===c.id?'sel':''}" draggable="true" data-chip="${c.id}" style="--c:${ST_COL[stKey(c.status)]}"><b>${esc(c.name)}</b><span>${STATUS.find(s=>s.k===stKey(c.status)).l} · ${info}</span></div>`;};
   const cls=d=>{if(!pc)return '';return slotCls(pc,d);};
 
-  return `<div class="ptools"><p>Gäste aus der linken Spalte auf einen Donnerstag ziehen oder antippen und dann das Datum wählen. Beim Ziehen zeigen die Farben: <span class="lg"><i class="g"></i>passt</span> <span class="lg"><i class="o"></i>passt, aber jemand aus der Leitung (Carlà-Uhink, Ruprecht, Schwitter) ist abwesend</span>. Andere Daten sind gesperrt. Eingeteilte Gäste lassen sich verschieben oder zurück in die Spalte ziehen.</p>
+  return `<div class="ptools"><p>Gäste aus der linken Spalte auf einen Donnerstag ziehen oder antippen und dann das Datum wählen. Beim Ziehen zeigen die Farben: <span class="lg"><i class="g"></i>passt</span> <span class="lg"><i class="o"></i>passt, aber jemand aus der Leitung (Carlà-Uhink, Ruprecht, Schwitter) ist abwesend</span>. Andere Daten sind gesperrt. Externe Veranstaltungen (blau) unten links. Eingeteilte Gäste lassen sich verschieben oder zurück in die Spalte ziehen.</p>
     <span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" id="plist">Programm herunterladen</button><button class="btn dark" id="auto">Automatisch einteilen${pool.filter(c=>['zugesagt','angefragt','haengig'].includes(c.status)).length?` (${pool.filter(c=>['zugesagt','angefragt','haengig'].includes(c.status)).length})`:''}</button></span></div>
     ${pc?`<div class="pickbar">«${esc(pc.name)}» ausgewählt · Datum anklicken <button class="btn ghost sm" id="pk-info">Details</button> <button class="btn ghost sm" id="pk-x">Abbrechen</button></div>`:''}
     <div class="plan2">
-      <aside class="pool" data-pool="1"><h3>Noch ohne Termin <span>${pool.length}</span></h3>${pool.map(chip).join('')||'<p class="muted">Alle eingeteilt.</p>'}<button class="btn ghost sm" id="add2" style="margin-top:8px">+ Person erfassen</button></aside>
+      <div class="side"><aside class="pool" data-pool="1"><h3>Noch ohne Termin <span>${pool.length}</span></h3>${pool.map(chip).join('')||'<p class="muted">Alle eingeteilt.</p>'}<button class="btn ghost sm" id="add2" style="margin-top:8px">+ Person erfassen</button></aside>
+      <aside class="evbox"><h3>Externe Veranstaltungen <span>${events().length}</span></h3>${events().map(e=>`<div class="evchip" data-ev="${e.id}"><b>${esc(e.titel)}</b><span>${[fmt(e.datum,{weekday:'short',day:'numeric',month:'short'}),esc(abtLabel(e.abteilung)),e.ausfall?'Kolloquium entfällt':''].filter(Boolean).join(' · ')}</span></div>`).join('')||'<p class="muted" style="margin:0 0 6px">Noch keine.</p>'}<button class="btn ghost sm" id="addev" style="margin-top:6px">+ Veranstaltung</button></aside></div>
       <div class="cal c4">`+DATES.map(x=>{
-        if(x.off) return `<div class="tile off">${tileHead(x)}<div class="mini">${x.off}</div></div>`;
+        if(x.off) return `<div class="tile off">${tileHead(x)}<div class="mini">${x.off}</div>${extOf(x.d).map(e=>`<div class="ext" data-ev="${e.id}"><div class="n">${esc(e.titel)}</div><div class="t">${fmt(e.datum,{weekday:'short',day:'numeric',month:'short'})}</div></div>`).join('')}</div>`;
         const here=all.filter(c=>c.termin===x.d);
         const wish=pool.filter(c=>avail(c).includes(x.d));
         const abs=absentOn(x.d);
         const note=(state.slots[x.d]||{}).note||'';
-        const ex=extOf(x.d), off=cancelled(x.d);
+        const evs=extOf(x.d), off=cancelled(x.d);
         return `<div class="tile drop ${off?'cancel':cls(x.d)}" data-drop="${x.d}">${tileHead(x)}
-          ${ex?`<div class="ext"><b>${esc(EXT_ART[ex.art]||'Externer Termin')}</b>${ex.titel?': '+esc(ex.titel):''}<br><span>${ex.datum&&ex.datum!==x.d?fmt(ex.datum,{weekday:'short',day:'numeric',month:'short'}):'am Donnerstag'}${ex.ort?' · '+esc(ex.ort):''}</span>${off?'<br><b>Kolloquium entfällt</b>':''}</div>`:''}
+          ${evs.map(e=>`<div class="ext" data-ev="${e.id}"><div class="n">${esc(e.titel||'Externe Veranstaltung')}</div><div class="t">${[e.datum!==x.d?fmt(e.datum,{weekday:'short',day:'numeric',month:'short'}):'',esc(abtLabel(e.abteilung)),e.ausfall?'<b>Kolloquium entfällt</b>':''].filter(Boolean).join(' · ')}</div></div>`).join('')}
           ${x.hint?`<div class="hint">${x.hint}</div>`:''}
           ${here.map(c=>`<div class="sp2 dr" draggable="true" data-chip="${c.id}" style="--c:${ST_COL[stKey(c.status)]}"><div class="n">${esc(c.name)}</div><div class="t">${STATUS.find(s=>s.k===stKey(c.status)).l}</div></div>`).join('')}
           ${wish.length&&!off?`<div class="mini">Möglich: ${wish.map(c=>esc(c.name)).join(', ')}</div>`:''}
           ${abs.length?`<div class="abs">Abwesend: ${abs.map(p=>esc(p.name)).join(', ')}</div>`:''}
           ${note?`<div class="nt">${esc(note)}</div>`:''}
-          <button class="more" data-slot="${x.d}">Notiz / externer Termin</button></div>`;
+          <button class="more" data-slot="${x.d}">Notiz</button></div>`;
       }).join('')+`</div></div>`;
 }
 function bindPlan(){
@@ -559,13 +610,13 @@ function bindPlan(){
 function programRows(){return cands().filter(c=>c.termin&&c.status!=='abgesagt').sort((a,b)=>a.termin.localeCompare(b.termin));}
 function programEntries(){
   const e=programRows().map(c=>({d:c.termin,kind:'talk',c}));
-  ACTIVE.forEach(x=>{const ex=extOf(x.d);if(ex)e.push({d:ex.datum||x.d,kind:'ext',ex,week:x.d});});
+  events().forEach(ev=>e.push({d:ev.datum,kind:'ext',ex:ev}));
   return e.sort((a,b)=>a.d.localeCompare(b.d)||(a.kind==='ext'?1:-1));
 }
 function openProgramList(){
   const rows=programEntries();
   const line=r=>r.kind==='talk'?{t:fullName(r.c)+(r.c.institution?` (${r.c.institution})`:''),s:r.c.thema||'',st:STATUS.find(s=>s.k===stKey(r.c.status)).l}
-    :{t:(EXT_ART[r.ex.art]||'Externer Termin')+(r.ex.titel?': '+r.ex.titel:''),s:[r.ex.ort,r.ex.ausfall?'Kolloquium entfällt in dieser Woche':''].filter(Boolean).join(' · '),st:''};
+    :{t:r.ex.titel||'Externe Veranstaltung',s:[abtLabel(r.ex.abteilung),r.ex.ort,r.ex.ausfall?'Kolloquium entfällt in dieser Woche':''].filter(Boolean).join(' · '),st:''};
   const dl=d=>fmt(d,{weekday:'short',day:'numeric',month:'long'});
   $('#modal').innerHTML=`<div class="modal" id="ov"><div class="dlg" role="dialog" aria-modal="true">
     <h2>Programm FS 2027</h2>
@@ -591,7 +642,7 @@ function openSlot(d){
     const others=[];
     const abs=absentOn(d);
     const ne=$('#s-note');const note=ne?ne.value:((state.slots[d]||{}).note||'');
-    const ex=$('#x-art')?readExt():{...(extOf(d)||{})};
+
     $('#modal').innerHTML=`<div class="modal" id="ov"><div class="dlg" role="dialog" aria-modal="true">
       <h2>${fmt(d,{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</h2>
       ${x.hint?`<p class="hint" style="margin-top:-8px">${x.hint}</p>`:''}
@@ -604,15 +655,6 @@ function openSlot(d){
       <p style="margin:0" class="${abs.length?'':'muted'}">${abs.length?abs.map(p=>esc(p.name)).join(', '):'Niemand eingetragen'}</p>
       <h4>Notiz</h4>
       <textarea id="s-note" placeholder="z. B. Beginn erst 17.15 Uhr, Nachtessen im Anschluss, anderer Raum">${esc(note)}</textarea>
-      <h4>Externer Termin in dieser Woche</h4>
-      <p class="muted" style="margin:-2px 0 10px;font-size:12.5px">Für Exkursionen, Tagungen oder Vorträge ausserhalb des Kolloquiums, die ins Programm aufgenommen werden. Der Anlass kann auch an einem anderen Tag dieser Woche stattfinden.</p>
-      <div class="grid">
-        <div><label>Art</label><select id="x-art">${Object.entries({'':'kein externer Termin',...EXT_ART}).map(([k,l])=>`<option value="${k}" ${(ex.art||'')===k?'selected':''}>${l}</option>`).join('')}</select></div>
-        <div><label>Datum</label><select id="x-datum">${weekDays(d).map(w=>`<option value="${w}" ${(ex.datum||d)===w?'selected':''}>${fmt(w,{weekday:'long',day:'numeric',month:'long'})}</option>`).join('')}</select></div>
-        <div><label>Titel</label><input type="text" id="x-titel" value="${esc(ex.titel||'')}" placeholder="z. B. Exkursion Antikenmuseum Basel"></div>
-        <div><label>Ort</label><input type="text" id="x-ort" value="${esc(ex.ort||'')}"></div>
-        <div class="full"><div class="checks"><label class="${ex.ausfall?'on':''}"><input type="checkbox" id="x-ausfall" ${ex.ausfall?'checked':''}>Kolloquium entfällt in dieser Woche</label></div>
-          ${ex.ausfall&&here.length?`<p style="color:#a8620a;font-size:13px;margin:6px 0 0">Achtung: An diesem Donnerstag ist bereits ${here.map(c=>esc(c.name)).join(', ')} eingeteilt.</p>`:''}</div>
       </div>
       <div class="actions"><span></span><div><button class="btn ghost" id="s-close">Schliessen</button> <button class="btn" id="s-save">Speichern</button></div></div>
     </div></div>`;
@@ -623,8 +665,8 @@ function openSlot(d){
     document.querySelectorAll('[data-open2]').forEach(b=>b.onclick=()=>openCand(b.dataset.open2));
     $('#s-close').onclick=close;
     $('#ov').onclick=e=>{if(e.target.id==='ov')close();};
-    $('#x-ausfall').onchange=()=>draw();
-    $('#s-save').onclick=()=>{const e=readExt();store.saveSlot(d,{note:$('#s-note').value.trim(),extern:e.art?e:null,updatedBy:me});close();};
+
+    $('#s-save').onclick=()=>{store.saveSlot(d,{...(state.slots[d]||{}),note:$('#s-note').value.trim(),updatedBy:me});close();};
   };
   slotRedraw=draw;
   draw();
@@ -725,6 +767,9 @@ function bind(){
     abs[id]=cur.includes(d)?cur.filter(x=>x!==d):ACTIVE.map(x=>x.d).filter(x=>x===d||cur.includes(x));absSaved=Date.now();store.saveMeta({...state.meta,abs});render();
     setTimeout(()=>{if(Date.now()-absSaved>=1900){absSaved=null;const m=$('#absmsg');if(m)m.textContent='';}},2000);});
   if(view==='programm') bindPlan();
+  document.querySelectorAll('[data-ev]').forEach(el=>el.addEventListener('click',e=>{e.stopPropagation();openEvent(el.dataset.ev);}));
+  ['addev','addev2'].forEach(i=>{const b=$('#'+i);if(b)b.onclick=()=>openEvent(null);});
+  document.querySelectorAll('[data-link]').forEach(a=>a.addEventListener('click',e=>e.stopPropagation()));
   document.querySelectorAll('.card').forEach(c=>c.addEventListener('dragstart',e=>e.dataTransfer.setData('text/plain',c.dataset.id)));
   document.querySelectorAll('.col').forEach(col=>{
     col.addEventListener('dragover',e=>{e.preventDefault();col.classList.add('over');});
