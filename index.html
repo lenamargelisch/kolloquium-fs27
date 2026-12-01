@@ -374,6 +374,9 @@ let view='abwesend', filter={person:'', fach:'', status:''}, store=null, sync=''
 let me = ls.get('kolloq.name')||'';
 let code = ls.get('kolloq.code')||'';
 const LIVE = !!FIREBASE_CONFIG.apiKey;
+/* Prüfsumme des gültigen Zugangscodes: falsch getippte Codes werden abgewiesen */
+const CODE_HASH='16a1489ca7d1d9f1776852f41e41c3462ffa7bee5d44143defff47464ebdf45d';
+const sha=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,'0')).join('');
 const GUEST = new URLSearchParams(location.search).get('t');
 
 /* ---------- Speicher ---------- */
@@ -813,7 +816,7 @@ function bindGate(){
     const t=TEAM.find(x=>x.id===$('#g-who').value);
     if(!t){$('.gate .err').textContent='Bitte deinen Namen wählen.';return;}
     const n=t.name;
-    if(LIVE){const c=$('#g-code').value.trim(); if(c.length<16){$('.gate .err').textContent='Der Zugangscode ist zu kurz.';return;} code=c; ls.set('kolloq.code',c);}
+    if(LIVE){const c=$('#g-code').value.trim().toLowerCase(); if(await sha(c)!==CODE_HASH){$('.gate .err').textContent='Dieser Zugangscode ist nicht gültig. Bitte nochmals prüfen.';return;} code=c; ls.set('kolloq.code',c);}
     me=n; ls.set('kolloq.name',n);
     if(LIVE) await start();
     render();
@@ -1087,7 +1090,7 @@ async function start(){
   try{store=await firebaseStore(code);}catch(e){console.error(e);sync='err';}
 }
 if(!LIVE){ store=localStore(); sync='demo'; }
-else if(code&&me&&!GUEST){ await start(); }
+else if(code&&me&&!GUEST){ if(await sha(code)===CODE_HASH) await start(); else {code='';ls.set('kolloq.code','');} }
 render();
 </script>
 </body>
