@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kolloquium FS 2027 · Planung</title>
+<title>Kolloquium Alte Geschichte und Latinistik · Programmplanung</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@300;400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -148,7 +148,7 @@ nav button.on{color:var(--ink);border-bottom-color:var(--red)}
 .tile.ro .sp2{cursor:pointer}
 .pickbar{background:var(--ink);color:#fff;padding:9px 14px;margin-bottom:12px;font-size:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .pickbar .btn.ghost{background:transparent;color:#fff;border-color:#666}
-.lg{white-space:nowrap}.lg i{display:inline-block;width:10px;height:10px;margin:0 4px 0 6px;vertical-align:-1px}.lg i.g{background:#cfe9d8}.lg i.r{background:#f2cccc}.lg i.o{background:#f6d6a8}
+.lg{white-space:normal}.lg i{display:inline-block;width:10px;height:10px;margin:0 4px 0 6px;vertical-align:-1px}.lg i.g{background:#cfe9d8}.lg i.r{background:#f2cccc}.lg i.o{background:#f6d6a8}
 /* Abwesenheiten */
 .abst{border-collapse:collapse;width:100%;min-width:760px;font-size:14px}
 .abst thead th{font-size:12px;font-weight:600;color:var(--muted);padding:10px 4px;border-bottom:2px solid var(--ink);text-align:center;white-space:nowrap}
@@ -291,9 +291,9 @@ textarea{min-height:60px;resize:vertical}
   <div class="wrap">
     <div class="head">
       <div>
-        <h1>Althistorisches Kolloquium FS&nbsp;2027</h1>
-        <p class="sub" id="sub">Programmplanung · Alte Geschichte &amp; Klassische Philologie</p>
-        <p class="meta">Donnerstags, 16.15–18.00&nbsp;Uhr · Universität Bern</p>
+        <h1>Kolloquium Alte Geschichte und Latinistik</h1>
+        <p class="sub" id="sub">Programmplanung</p>
+        <p class="meta">FS&nbsp;2027 · Donnerstags, 16.15–18.00&nbsp;Uhr · Universität Bern</p>
       </div>
       <div class="logo">UNIVERSITÄT<br>BERN</div>
     </div>
@@ -632,7 +632,7 @@ function openProgramList(){
     const csv='﻿'+[head,...rows.map(r=>{const l=line(r);const f=d=>fmt(d,{day:'2-digit',month:'2-digit',year:'numeric'});return [r.kind==='ext'&&evEnd(r.ex)!==r.ex.datum?f(r.ex.datum)+' – '+f(evEnd(r.ex)):f(r.d),l.t,l.s,l.st];})].map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(';')).join('\n');
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='Programm_Kolloquium_FS2027.csv';a.click();};
   $('#pl-print').onclick=()=>{const w=window.open('','_blank');if(!w)return;
-    w.document.write(`<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Programm Althistorisches Kolloquium FS 2027</title><style>body{font-family:Frutiger,'Source Sans 3',Arial,sans-serif;margin:40px;color:#1a1a1a}h1{color:#E3001B;font-size:24px;margin:0}p.s{color:#E3001B;margin:4px 0 24px}table{width:100%;border-collapse:collapse}td{padding:10px 8px;border-top:1px solid #1a1a1a;vertical-align:top;font-size:14px}td:first-child{width:130px;font-weight:600}.x{font-style:italic}</style></head><body><h1>Althistorisches Kolloquium FS 2027</h1><p class="s">Donnerstags, 16.15–18.00 Uhr · Universität Bern</p><table>${rows.map(r=>{const l=line(r);return `<tr><td>${r.kind==='ext'?evDate(r.ex,true):fmt(r.d,{weekday:'short',day:'numeric',month:'long'})}</td><td class="${r.kind==='ext'?'x':''}"><b>${esc(l.t)}</b>${l.s?`<br>${esc(l.s)}`:''}</td></tr>`;}).join('')}</table><script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close();};
+    w.document.write(`<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Programm Kolloquium Alte Geschichte und Latinistik FS 2027</title><style>body{font-family:Frutiger,'Source Sans 3',Arial,sans-serif;margin:40px;color:#1a1a1a}h1{color:#E3001B;font-size:24px;margin:0}p.s{color:#E3001B;margin:4px 0 24px}table{width:100%;border-collapse:collapse}td{padding:10px 8px;border-top:1px solid #1a1a1a;vertical-align:top;font-size:14px}td:first-child{width:130px;font-weight:600}.x{font-style:italic}</style></head><body><h1>Kolloquium Alte Geschichte und Latinistik</h1><p class="s">FS 2027 · Donnerstags, 16.15–18.00 Uhr · Universität Bern</p><table>${rows.map(r=>{const l=line(r);return `<tr><td>${r.kind==='ext'?evDate(r.ex,true):fmt(r.d,{weekday:'short',day:'numeric',month:'long'})}</td><td class="${r.kind==='ext'?'x':''}"><b>${esc(l.t)}</b>${l.s?`<br>${esc(l.s)}`:''}</td></tr>`;}).join('')}</table><script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close();};
 }
 function absentOn(d){return team().filter(p=>(p.abwesend||[]).includes(d)&&p.name);}
 
@@ -983,7 +983,7 @@ async function renderGuest(){
   if(!guestData){app.innerHTML=`<div class="guest"><h2>Link ungültig</h2><p class="en">This link is not valid. Please contact the organisers.</p></div>`;return;}
   const g=guestData;
   app.innerHTML=`<div class="guest">
-    <h2>Ihr Vortrag im Kolloquium</h2><p class="en">Your talk in the Ancient History colloquium</p>
+    <h2>Ihr Vortrag im Kolloquium</h2><p class="en">Your talk in the colloquium in Ancient History and Latin</p>
     <p style="margin-top:16px">Für <b>${esc(g.name)}</b>: Bitte wählen Sie alle Donnerstage, an denen ein Vortrag für Sie möglich wäre. Das Kolloquium findet jeweils von 16.15 bis 18.00&nbsp;Uhr an der Universität Bern statt.</p>
     <p class="en">Please select all Thursdays on which you could give your talk (4.15–6 pm, University of Bern).</p>
     <div class="dates">${(g.offered||[]).map(d=>`<label class="${guestSel.includes(d)?'on':''}"><input type="checkbox" data-gd="${d}" ${guestSel.includes(d)?'checked':''}>${fmt(d,{weekday:'short',day:'numeric',month:'long'})}<small>${fmt(d,{weekday:'short',day:'numeric',month:'long'},'en-GB')}</small></label>`).join('')}</div>
